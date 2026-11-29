@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { ChevronRight, ExternalLink, RefreshCw } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
-import type { VersionVulns } from '@/api/decisions';
+import type { JarVersion, VersionVulns } from '@/api/decisions';
 import { useRefreshSnykVersions, useSnykVersions } from '@/hooks/decisions';
 import { formatDate } from '@/lib/format';
 import { Button } from '../atoms/Button';
@@ -74,20 +74,24 @@ function Advisories({ title, tone, list }: { title: string; tone?: string; list:
  * Every version of a jar with its Snyk vulnerabilities (Snyk's public database, fetched on request), each compared with
  * the version you pick: how many fewer or more, and which advisories it fixes or adds.
  */
-export function SnykVersionTable({ coordinate, versions }: { coordinate: string; versions: { version: string; repositories: number }[] }) {
+export function SnykVersionTable({ coordinate, versions }: { coordinate: string; versions: JarVersion[] }) {
   const list = useMemo(() => versions.map((v) => v.version), [versions]);
   const repos = useMemo(() => new Map(versions.map((v) => [v.version, v.repositories])), [versions]);
+  const recommended = useMemo(() => new Map(versions.map((v) => [v.version, v.recommendedFor])), [versions]);
+  const [only, setOnly] = useState<'all' | 'recommended' | 'used'>('all');
   const stored = useSnykVersions(coordinate, list);
   const refresh = useRefreshSnykVersions();
   const [base, setBase] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
-  const rows = stored.data ?? [];
-  const fetched = rows.filter((r) => r.status === 'OK');
+  const all = stored.data ?? [];
+  const rows = all.filter((r) => only === 'all' || (only === 'recommended' ? (recommended.get(r.version) ?? 0) > 0 : (repos.get(r.version) ?? 0) > 0));
+  const recCount = versions.filter((v) => v.recommendedFor > 0).length;
+  const fetched = all.filter((r) => r.status === 'OK');
   // Default comparison: the version most repositories run today.
   const mostUsed = [...fetched].sort((a, b) => (repos.get(b.version) ?? 0) - (repos.get(a.version) ?? 0))[0];
   const baseline = fetched.find((r) => r.version === base) ?? mostUsed ?? null;
-  const missing = rows.filter((r) => r.status === 'NOT_FETCHED').length;
+  const missing = all.filter((r) => r.status === 'NOT_FETCHED').length;
   const last = fetched.map((r) => r.fetchedAt).filter(Boolean).sort().pop();
 
   return (
@@ -95,7 +99,10 @@ export function SnykVersionTable({ coordinate, versions }: { coordinate: string;
       <header className={styles.head}>
         <div>
           <h3>Snyk vulnerabilities per version</h3>
-          <p>From Snyk&rsquo;s vulnerability database (security.snyk.io). Click a row to see which advisories it fixes or adds.</p>
+          <p>
+            From Snyk&rsquo;s vulnerability database (security.snyk.io): every version the portfolio runs, plus the versions Snyk recommends upgrading to (even when no repository runs
+            them yet). Click a row to see which advisories it fixes or adds.
+          </p>
         </div>
         <div className={styles.actions}>
           <Button variant={missing > 0 ? 'primary' : 'secondary'} icon={<RefreshCw size={14} />} loading={refresh.isPending} onClick={() => refresh.mutate({ coordinate, versions: list })}>
@@ -108,16 +115,25 @@ export function SnykVersionTable({ coordinate, versions }: { coordinate: string;
       </header>
       {refresh.isError && <p className={styles.error}>{(refresh.error as Error).message}</p>}
       {fetched.length > 0 && (
+        <div className={styles.toolbar}>
         <label className={styles.picker}>
           Compare every version with
           <select value={baseline?.version ?? ''} onChange={(e) => setBase(e.target.value)}>
             {fetched.map((r) => (
               <option key={r.version} value={r.version}>
-                {r.version} ({repos.get(r.version) ?? 0} repos, {r.total} vulnerabilities)
+                {r.version} ({repos.get(r.version) ?? 0} repos, {r.total} vulnerabilities{(recommended.get(r.version) ?? 0) > 0 ? ', Snyk recommends' : ''})
               </option>
             ))}
           </select>
         </label>
+        <div className={styles.filter} role="group" aria-label="Which versions">
+          {([['all', 'All'], ['recommended', 'Snyk recommends (' + recCount + ')'], ['used', 'In use']] as const).map(([k, label]) => (
+            <button key={k} type="button" className={clsx(styles.fbtn, only === k && styles.fOn)} onClick={() => setOnly(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        </div>
       )}
       {stored.isLoading ? (
         <Skeleton height={200} />
@@ -127,7 +143,7 @@ export function SnykVersionTable({ coordinate, versions }: { coordinate: string;
             <thead>
               <tr>
                 <th>Version</th>
-                <th className={styles.r}>Repos</th>
+                <th>Used by</th>
                 <th>Snyk vulnerabilities</th>
                 <th>Compared with {baseline?.version ?? '—'}</th>
               </tr>
@@ -150,7 +166,20 @@ export function SnykVersionTable({ coordinate, versions }: { coordinate: string;
                           </a>
                         </span>
                       </td>
-                      <td className={styles.r}>{repos.get(r.version) ?? ''}</td>
+                      <td>
+                        <span className={styles.usage}>
+                          {(repos.get(r.version) ?? 0) > 0 ? (
+                            <span>{repos.get(r.version)} repo{repos.get(r.version) === 1 ? '' : 's'}</span>
+                          ) : (
+                            <span className={styles.muted}>no repo yet</span>
+                          )}
+                          {(recommended.get(r.version) ?? 0) > 0 && (
+                            <span className={styles.rec} title={'Snyk recommends upgrading to this version in ' + recommended.get(r.version) + ' repositories'}>
+                              Snyk recommends · {recommended.get(r.version)} repo{recommended.get(r.version) === 1 ? '' : 's'}
+                            </span>
+                          )}
+                        </span>
+                      </td>
                       <td>
                         {r.status === 'OK' ? (
                           <Counts r={r} />

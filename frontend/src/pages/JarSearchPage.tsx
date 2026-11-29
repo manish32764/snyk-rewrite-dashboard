@@ -122,7 +122,7 @@ export function JarSearchPage() {
       {coordinate && versions.data && versions.data.length > 0 && (
         <div className={styles.versions}>
           <span>Versions of {coordinate.split(':')[1]} in the portfolio:</span>
-          {versions.data.slice(0, 30).map((v) => (
+          {versions.data.filter((v) => v.repositories > 0).slice(0, 30).map((v) => (
             <button key={v.version} type="button" className={clsx(styles.vChip, version === v.version && styles.vOn)} onClick={() => setVer(version === v.version ? '' : v.version)}>
               {v.version} <small>{v.repositories}</small>
             </button>
@@ -130,7 +130,7 @@ export function JarSearchPage() {
         </div>
       )}
 
-      {coordinate && versions.data && versions.data.length > 0 && <SnykVersionTable coordinate={coordinate} versions={versions.data.slice(0, 60)} />}
+      {coordinate && versions.data && versions.data.length > 0 && <SnykVersionTable coordinate={coordinate} versions={versions.data.filter((v, i) => i < 60 || v.recommendedFor > 0)} />}
 
       {!coordinate ? (
         <p className={styles.muted}>Start typing a jar name and pick it from the list.</p>

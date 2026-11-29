@@ -295,14 +295,28 @@ public class JarSearchService {
 
     /** The versions of one jar in the portfolio, with how many repositories run each. */
     public List<Map<String, Object>> versions(String coordinate) {
+        // In use (resolved dependency tree) plus Snyk's recommended upgrade targets from each repository's latest scan,
+        // so a version nobody runs yet but Snyk recommends is listed too.
         return jdbc.sql("""
-                        SELECT version, count(DISTINCT project_id) FROM repo_dependency WHERE coordinate = ? AND coalesce(scope, '') <> 'test'
-                         GROUP BY version
-                        """).param(coordinate)
+                        WITH used AS (
+                            SELECT version, count(DISTINCT project_id) repos FROM repo_dependency
+                             WHERE coordinate = :c AND coalesce(scope, '') <> 'test' GROUP BY version),
+                        latest AS (SELECT project_id, max(id) id FROM scan_snapshot GROUP BY project_id),
+                        rec AS (
+                            SELECT r.target_version version, count(DISTINCT r.project_id) repos
+                              FROM upgrade_recommendation r
+                              JOIN latest l ON l.id = r.snapshot_id
+                              JOIN software_package p ON p.id = r.package_id
+                             WHERE p.namespace || ':' || p.name = :c AND r.target_version IS NOT NULL AND r.target_version <> ''
+                             GROUP BY r.target_version)
+                        SELECT coalesce(u.version, r.version), coalesce(u.repos, 0), coalesce(r.repos, 0)
+                          FROM used u FULL JOIN rec r ON r.version = u.version
+                        """).param("c", coordinate)
                 .query((rs, n) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("version", rs.getString(1));
                     m.put("repositories", rs.getInt(2));
+                    m.put("recommendedFor", rs.getInt(3));
                     return m;
                 }).list().stream()
                 .sorted(Comparator.comparing((Map<String, Object> m) -> ArtifactVersion.of((String) m.get("version"))).reversed())

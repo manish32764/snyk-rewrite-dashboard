@@ -37,3 +37,10 @@
 .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: var(--fs-sm); }
 .lists ul { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; font-size: var(--fs-xs); }
 .none { margin: 4px 0 0; color: var(--ink-3); font-size: var(--fs-xs); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.filter { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.fbtn { border: 0; background: var(--surface); padding: 4px 10px; font: inherit; font-size: var(--fs-xs); color: var(--ink-2); cursor: pointer; }
+.fbtn + .fbtn { border-left: 1px solid var(--border); }
+.fOn { background: var(--brand-100); color: var(--brand-600); font-weight: 600; }
+.usage { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; white-space: nowrap; }
+.rec { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; background: #e6f4ea; color: #1a7f37; border: 1px solid #b7e1c3; }

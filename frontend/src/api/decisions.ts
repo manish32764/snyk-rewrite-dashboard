@@ -339,6 +339,13 @@ export const upgradeWorkbookUrl = (id: number, scenario?: Scenario | null, skip?
 
 // ------------------------------------------------------------------------------------------- forced versions, jar search
 
+/** A version of a jar: how many repositories run it, and for how many Snyk recommends upgrading to it. */
+export interface JarVersion {
+  version: string;
+  repositories: number;
+  recommendedFor: number;
+}
+
 export type Match = 'EXACT' | 'LINE' | 'OTHER';
 export type How = 'FORCED' | 'MANAGED' | 'FROM_PARENT' | 'DIRECT';
 
@@ -384,7 +391,7 @@ export interface JarHit {
 
 export const jarApi = {
   suggest: (q: string) => http.get<{ coordinate: string; repositories: number; versions: number }[]>(`/jars/suggest?q=${encodeURIComponent(q)}`),
-  versions: (coordinate: string) => http.get<{ version: string; repositories: number }[]>(`/jars/versions?coordinate=${encodeURIComponent(coordinate)}`),
+  versions: (coordinate: string) => http.get<JarVersion[]>(`/jars/versions?coordinate=${encodeURIComponent(coordinate)}`),
   search: (coordinate: string, version: string, forcedOnly: boolean) =>
     http.get<JarHit[]>(
       `/jars/search?coordinate=${encodeURIComponent(coordinate)}${version ? `&version=${encodeURIComponent(version)}` : ''}${forcedOnly ? '&forcedOnly=true' : ''}`,
