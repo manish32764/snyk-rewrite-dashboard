@@ -1,0 +1,82 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.icon:hover {
+  background: var(--surface-3);
+  color: var(--ink-1);
+}
+
+.on,
+.on:hover {
+  color: var(--ok);
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  width: 320px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink-1);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  cursor: default;
+}
+
+/* In the table the toggle sits at the left edge: open towards the right. */
+td .popover {
+  right: auto;
+  left: 0;
+}
+
+.popover p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.popover textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-1);
+  font: inherit;
+  font-size: var(--fs-xs);
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.error {
+  color: var(--bad);
+  font-size: var(--fs-xs);
+}

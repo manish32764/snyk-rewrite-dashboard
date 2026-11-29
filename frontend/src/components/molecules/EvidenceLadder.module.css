@@ -1,0 +1,70 @@
+.ladder {
+  display: grid;
+  gap: 6px;
+}
+
+.title {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ladder ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ladder li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.ladder li > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.ladder li span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ladder strong {
+  color: var(--ink-1);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.ladder small {
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.done > svg {
+  color: var(--ok);
+}
+
+.warn > svg {
+  color: var(--warn);
+}
+
+.missing > svg {
+  color: var(--ink-3);
+}
+
+.missing strong {
+  color: var(--ink-2);
+}

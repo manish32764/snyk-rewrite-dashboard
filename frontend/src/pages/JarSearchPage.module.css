@@ -1,0 +1,27 @@
+.form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
+.jarBox { position: relative; min-width: 380px; }
+.suggest { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lg); }
+.suggest button { width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.suggest button:hover { background: var(--surface-2); }
+.suggest b { color: var(--ink-1); }
+.suggest small { color: var(--ink-3); }
+.suggest span { margin-left: auto; color: var(--ink-3); font-size: var(--fs-xs); }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--ink-1); }
+.muted { color: var(--ink-3); }
+.versions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; font-size: var(--fs-sm); color: var(--ink-2); }
+.vChip { padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink-1); font: inherit; font-size: var(--fs-xs); cursor: pointer; font-variant-numeric: tabular-nums; }
+.vChip small { color: var(--ink-3); margin-left: 3px; }
+.vOn { border-color: var(--brand-600); background: var(--brand-100); }
+.summary { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--ink-2); }
+.summary b { color: var(--ink-1); }
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.table th { text-align: left; padding: 7px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); color: var(--ink-3); font-weight: 500; white-space: nowrap; }
+.table td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--ink-2); vertical-align: top; }
+.table td b { color: var(--ink-1); }
+.sort { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.sorted { color: var(--ink-1); font-weight: 600; }
+.name { color: var(--ink-1); font-weight: 600; }
+.fw { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.fw small { color: var(--ink-3); }
+.empty { padding: 20px; text-align: center; color: var(--ink-3); }

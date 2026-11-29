@@ -1,0 +1,92 @@
+spring:
+  application:
+    name: snyk-rewrite-dashboard
+  datasource:
+    # Defaults match the local PostgreSQL in Claude_Agent/database (Windows integrated login via SSPI).
+    # Override with DB_URL / DB_USERNAME / DB_PASSWORD for any other server.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/snyk_dashboard?gsslib=sspi}
+    username: ${DB_USERNAME:${USERNAME:postgres}}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      pool-name: dashboard-pool
+      schema: dashboard # search_path for plain-JDBC read models
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none # Flyway owns the schema
+    properties:
+      hibernate:
+        default_schema: dashboard
+        jdbc:
+          batch_size: 500
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+  flyway:
+    schemas: dashboard
+    default-schema: dashboard
+    create-schemas: true
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD:1GB}
+      max-request-size: ${MAX_UPLOAD:1GB}
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+dashboard:
+  import:
+    # Snyk CLI used to scan imported repositories (must be signed in: snyk auth, or SNYK_TOKEN). git clones them.
+    snyk-executable: ${SNYK_CMD:C:/1____MY_DATA/Claude_Agent/tools/snyk/node_modules/snyk/wrapper_dist/snyk-win.exe}
+    git-executable: ${GIT_CMD:git}
+  data:
+    # A data export (zip) loaded automatically on start when the database has no projects yet (Docker seed).
+    seed-file: ${DATA_SEED:}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  intelligence:
+    # Snyk REST API (List issues for a package, by purl). Leave token empty to skip Snyk and use OSV.dev.
+    snyk:
+      base-url: https://api.snyk.io/rest
+      api-version: "2024-10-15"
+      token: ${SNYK_TOKEN:}
+      org-id: ${SNYK_ORG_ID:}
+    osv:
+      enabled: true
+      base-url: https://api.osv.dev
+    cache-ttl: P7D
+  compatibility:
+    # Where repositories live on disk; a project's local path defaults to <repos-root>/<owner>__<name>.
+    repos-root: ${REPOS_ROOT:C:/1____MY_DATA/Claude_Agent/spring-vulnerable-repos}
+    artifact-cache-dir: ${ARTIFACT_CACHE:${user.home}/.snyk-rewrite-dashboard/artifacts}
+    local-maven-repository: ${user.home}/.m2/repository
+    remote-repository-url: https://repo1.maven.org/maven2
+    maven-executable: ${MAVEN_CMD:C:/1____MY_DATA/Claude_Agent/tools/apache-maven-3.9.16/bin/mvn.cmd}
+    classpath-resolution-timeout: PT5M
+    tool-timeout: PT3M
+    max-concurrent-analyses: 4
+  advisor:
+    # Local Claude Code CLI (headless, read-only tools). Sign in once with: claude auth login
+    claude-executable: ${CLAUDE_CLI:}
+    model: ${CLAUDE_MODEL:claude-sonnet-5-5}
+    # Token guard-rails: few turns, a lighter default model. Override with CLAUDE_MODEL / CLAUDE_MAX_TURNS.
+    max-turns: ${CLAUDE_MAX_TURNS:25}
+    timeout: PT25M
+    max-budget-usd: ${CLAUDE_MAX_BUDGET_USD:}
+  verification:
+    jdk-homes: ${VERIFY_JDK_HOMES:C:/1____MY_DATA/Claude_Agent/tools/jdk17/jdk-17.0.21.1+2,C:/1____MY_DATA/Claude_Agent/tools/jdk21/jdk-21.0.13.1+2}
+    work-dir: ${VERIFY_WORK_DIR:${java.io.tmpdir}/snyk-rewrite-verify}
+    build-timeout: PT25M
+    startup-timeout: PT3M

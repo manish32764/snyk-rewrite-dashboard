@@ -1,0 +1,103 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.purl {
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr 1fr;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.arrow {
+  color: var(--ink-3);
+}
+
+.column {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.delta {
+  background: var(--surface);
+}
+
+.columnTitle {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-900);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.line strong {
+  color: var(--ink-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.good {
+  color: var(--accent-ink) !important;
+}
+
+.bad {
+  color: #9f2525 !important;
+}
+
+.lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+}
+
+.listTitle {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-ink);
+}
+
+.ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.ids code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  font-size: 12px;
+}
+
+/* Long advisory lists scroll in place so the version table stays within reach. */
+.ids {
+  max-height: 92px;
+  overflow-y: auto;
+}

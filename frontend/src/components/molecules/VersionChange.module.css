@@ -1,0 +1,43 @@
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid #9ec5f4;
+  background: #eaf3fe;
+  color: var(--brand-900);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.major {
+  border-color: #f3c27a;
+  background: #fff6e6;
+}
+
+.arrow {
+  color: var(--ink-3);
+}
+
+.none {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-style: italic;
+}
+
+.majorLabel {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8a5a00;
+}

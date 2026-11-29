@@ -1,0 +1,67 @@
+# Snyk Rewrite Dashboard - everything in one command:
+#
+#   docker compose up -d --build        then open http://localhost:3000
+#
+# First start: PostgreSQL is created (docker/db/init.sql), the backend creates the schema (Flyway migrations) and,
+# when data/snyk-dashboard-data.zip exists, loads it - all 130 analysed repositories, no cloning or scanning.
+# Settings (ports, password, Snyk token, repository folder) come from .env - see .env.example.
+
+name: snyk-dashboard
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: snyk_dashboard
+      POSTGRES_USER: ${DB_USERNAME:-dashboard}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-dashboard}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./docker/db:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${DB_PORT:-5433}:5432"   # for DBeaver / psql from the laptop; 5433 avoids a local PostgreSQL
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-dashboard} -d snyk_dashboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        INSTALL_SNYK: ${INSTALL_SNYK:-true}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/snyk_dashboard
+      DB_USERNAME: ${DB_USERNAME:-dashboard}
+      DB_PASSWORD: ${DB_PASSWORD:-dashboard}
+      CORS_ORIGINS: http://localhost:${APP_PORT:-3000}
+      SNYK_TOKEN: ${SNYK_TOKEN:-}          # lets imported repositories be scanned with Snyk
+      SNYK_ORG_ID: ${SNYK_ORG_ID:-}
+    volumes:
+      - ./data:/seed:ro                    # data/snyk-dashboard-data.zip is loaded into an empty database
+      - ${REPOS_DIR:-./repos}:/repos       # cloned / checked-out repositories (Import > Local folder: /repos/...)
+      - maven-cache:/root/.m2
+      - work:/work
+      - cache:/cache
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${APP_PORT:-3000}:80"
+
+volumes:
+  db-data:
+  maven-cache:
+  work:
+  cache:

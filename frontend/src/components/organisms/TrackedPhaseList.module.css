@@ -1,0 +1,249 @@
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.filter input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand-800);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase {
+  border-bottom: 1px solid var(--border);
+}
+
+.current {
+  box-shadow: inset 3px 0 0 var(--brand-600);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(220px, 1.2fr) 110px 190px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 20px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-1);
+  text-align: left;
+  cursor: pointer;
+}
+
+.summary:hover {
+  background: var(--surface-2);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.chevron {
+  color: var(--ink-3);
+  transition: transform var(--transition);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.doneIcon {
+  color: var(--ok);
+}
+
+.now {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand-100);
+  color: var(--brand-900);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.complete .name {
+  color: var(--ink-2);
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--ok);
+}
+
+.meta {
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.items {
+  padding: 4px 16px 12px 40px;
+  background: var(--surface-2);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 48px auto;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 8px;
+  border-radius: 8px;
+}
+
+.item:hover {
+  background: var(--surface);
+}
+
+.closed .what strong,
+.closed .what .repo {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--border-strong);
+}
+
+.what {
+  display: flex;
+  align-items: center;
+  gap: 4px 9px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.what:hover {
+  text-decoration: none;
+}
+
+.what:hover strong {
+  color: var(--brand-800);
+}
+
+.what strong {
+  color: var(--ink-1);
+  font-weight: 600;
+}
+
+.repo {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cost {
+  justify-self: end;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: help;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scan {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.itemWrap {
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.itemOpen {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.whatText {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.whatText strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemChevron {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform var(--transition);
+}
+
+.itemOpen .itemChevron {
+  transform: rotate(90deg);
+}
+
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.links {
+  display: flex;
+  gap: 18px;
+  padding: 8px 18px 12px;
+  background: var(--surface-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

@@ -1,0 +1,81 @@
+.wrap {
+  position: relative;
+  width: 100%;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendNote {
+  margin-left: auto;
+  color: var(--ink-3);
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.grid {
+  stroke: var(--border);
+}
+
+.axis {
+  fill: var(--ink-3);
+  font-size: 12px;
+}
+
+.milestone {
+  stroke: var(--ink-2);
+  stroke-dasharray: 4 3;
+}
+
+.milestoneLabel {
+  fill: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tooltip {
+  position: absolute;
+  top: 40px;
+  min-width: 196px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+
+.value {
+  color: var(--ink-1);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}

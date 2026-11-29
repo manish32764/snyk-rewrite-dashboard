@@ -1,0 +1,92 @@
+package com.snykrewrite.dashboard.inventory;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+class InventoryController {
+
+    private final InventoryService inventory;
+    private final JarSearchService jars;
+    private final SnykVersionVulnsService snyk;
+
+    InventoryController(InventoryService inventory, JarSearchService jars, SnykVersionVulnsService snyk) {
+        this.inventory = inventory;
+        this.jars = jars;
+        this.snyk = snyk;
+    }
+
+    record VersionsRequest(@NotNull String coordinate, @NotNull @Size(max = 200) List<String> versions) {
+    }
+
+    /** Stored Snyk vulnerabilities of these versions (security.snyk.io), without fetching. */
+    @PostMapping("/jars/snyk")
+    List<SnykVersionVulnsService.VersionVulns> snykStored(@RequestBody @Validated VersionsRequest body) {
+        return snyk.stored(body.coordinate(), body.versions());
+    }
+
+    /** Fetches these versions from Snyk's vulnerability database now (up to 60), then returns them. */
+    @PostMapping("/jars/snyk/refresh")
+    List<SnykVersionVulnsService.VersionVulns> snykRefresh(@RequestBody @Validated VersionsRequest body) {
+        return snyk.refresh(body.coordinate(), body.versions());
+    }
+
+    /** Jar names matching the text, most used first. */
+    @GetMapping("/jars/suggest")
+    List<java.util.Map<String, Object>> suggest(@RequestParam String q) {
+        return q.isBlank() ? List.of() : jars.suggest(q);
+    }
+
+    /** The versions of one jar in the portfolio. */
+    @GetMapping("/jars/versions")
+    List<java.util.Map<String, Object>> versions(@RequestParam String coordinate) {
+        return jars.versions(coordinate);
+    }
+
+    /** Every repository running the jar (version: exact or same a.b line), how it gets there, its Spring and frameworks. */
+    @GetMapping("/jars/search")
+    List<JarSearchService.Hit> search(@RequestParam String coordinate, @RequestParam(required = false) String version,
+                                      @RequestParam(defaultValue = "false") boolean forcedOnly) {
+        return jars.search(coordinate, version, forcedOnly);
+    }
+
+    record ForcedRequest(String springBoot, @NotNull @Size(max = 200) List<JarSearchService.JarRef> jars) {
+    }
+
+    /** For jar versions this repository forces: other repositories forcing the same version on the same Spring. */
+    @PostMapping("/projects/{id}/forced-elsewhere")
+    List<JarSearchService.ForcedElsewhere> forcedElsewhere(@PathVariable long id, @RequestBody @Validated ForcedRequest body) {
+        return jars.forcedElsewhere(id, body.springBoot() == null || body.springBoot().isBlank() || "current".equals(body.springBoot()) ? null : body.springBoot(), body.jars());
+    }
+
+    @GetMapping("/inventory/status")
+    InventoryService.Status status() {
+        return inventory.status();
+    }
+
+    /** Resolves every repository's dependency tree in the background (only the missing ones unless {@code all}). */
+    @PostMapping("/inventory/refresh")
+    InventoryService.Status refresh(@RequestParam(defaultValue = "false") boolean all) {
+        return inventory.refresh(all);
+    }
+
+    record EvidenceRequest(@NotNull @Size(max = 200) List<InventoryService.JarRef> jars) {
+    }
+
+    /** Where else an overridden jar version already runs, and which Spring Boot releases ship it. */
+    @PostMapping("/projects/{id}/override-evidence")
+    List<InventoryService.Evidence> evidence(@PathVariable long id, @RequestBody @Validated EvidenceRequest body) {
+        return inventory.evidence(id, body.jars());
+    }
+}

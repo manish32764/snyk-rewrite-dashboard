@@ -1,0 +1,53 @@
+.stack { display: grid; gap: 14px; }
+.good { color: var(--ok); }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.kpis > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.kpis span { color: var(--ink-3); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpis strong { font-size: 26px; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.kpis small { color: var(--ink-3); font-size: var(--fs-xs); }
+.waves { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.waves h3 { margin: 0 0 10px; font-size: var(--fs-md); color: var(--ink-1); }
+.waveBar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
+.waveBar span { height: 100%; }
+.w1 { background: var(--brand-600); }
+.w2 { background: color-mix(in oklab, var(--brand-600) 55%, var(--surface)); }
+.w3 { background: color-mix(in oklab, var(--brand-600) 25%, var(--surface)); }
+.waveLegend { display: grid; gap: 4px; margin-top: 10px; font-size: var(--fs-sm); color: var(--ink-2); }
+.waveLegend div { display: flex; align-items: center; gap: 8px; }
+.waveLegend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.waveLegend b { color: var(--ink-1); }
+.cohorts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cohort { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.cohortOpen { border-color: var(--border-strong); }
+.cohortHead {
+  width: 100%; display: grid; grid-template-columns: 32px minmax(240px, 1.6fr) minmax(0, 1.4fr) 90px 70px 90px 16px; gap: 14px; align-items: center;
+  padding: 10px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.rank { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-1); font-weight: 700; font-size: var(--fs-sm); }
+.cohortTitle { display: grid; gap: 2px; min-width: 0; }
+.cohortTitle strong { color: var(--ink-1); }
+.cohortTitle small { color: var(--ink-3); font-size: var(--fs-xs); display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cohortTitle b { color: var(--ink-1); font-weight: 600; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.num { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
+.num b { color: var(--ink-1); }
+.num small { color: var(--ink-3); font-size: var(--fs-xs); }
+.chev { color: var(--ink-3); transition: transform var(--transition); }
+.cohortOpen .chev { transform: rotate(90deg); }
+.cohortBody { padding: 4px 16px 14px 60px; font-size: var(--fs-sm); color: var(--ink-2); }
+.cohortBody p b { color: var(--ink-1); }
+.members { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.members th { text-align: left; color: var(--ink-3); font-weight: 500; font-size: var(--fs-xs); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.members td { padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--ink-2); }
+.members td a { color: var(--ink-1); font-weight: 600; }
+.members .r { text-align: right; font-variant-numeric: tabular-nums; }
+.pilot td { background: var(--brand-100); }
+.pilot small { color: var(--brand-600); }
+.star { color: var(--brand-600); margin-right: 4px; vertical-align: -1px; }
+.method { padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: var(--fs-sm); color: var(--ink-2); }
+.method summary { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-1); font-weight: 600; }
+.method dl { display: grid; gap: 6px; margin: 10px 0 0; }
+.method dl div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.method dt { color: var(--ink-3); text-transform: capitalize; }
+.method dd { margin: 0; }
+.cohortLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

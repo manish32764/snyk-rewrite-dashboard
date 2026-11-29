@@ -1,0 +1,12 @@
+backend/target/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+*.log
+.idea/
+.vscode/
+*.iml
+
+# local settings and checkouts (never commit tokens)
+.env
+repos/

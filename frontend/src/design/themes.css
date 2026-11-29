@@ -1,0 +1,53 @@
+/*
+ * Soft light backgrounds. Each theme overrides only the neutral tokens (canvas, cards, borders, ink);
+ * brand, severity and verdict colours stay the same everywhere. None uses pure white.
+ * "sage" is the default; the choice is applied as <html data-bg="..."> by lib/background.ts.
+ */
+:root,
+:root[data-bg='sage'] {
+  --bg: #e3eae5;
+  --surface: #f2f5f2;
+  --surface-2: #eaefeb;
+  --surface-3: #dfe7e1;
+  --border: #d2dcd5;
+  --border-strong: #b5c4ba;
+  --ink-1: #1f2a24;
+  --ink-2: #36433b;
+  --ink-3: #4e5c53;
+}
+
+:root[data-bg='mist'] {
+  --bg: #e2e7ee;
+  --surface: #f1f4f7;
+  --surface-2: #e9edf2;
+  --surface-3: #dee4ec;
+  --border: #d1d8e2;
+  --border-strong: #b4bfce;
+  --ink-1: #1d2633;
+  --ink-2: #364153;
+  --ink-3: #4d596c;
+}
+
+:root[data-bg='stone'] {
+  --bg: #e6e5e3;
+  --surface: #f4f3f1;
+  --surface-2: #edecea;
+  --surface-3: #e2e1de;
+  --border: #d6d4d0;
+  --border-strong: #bdbab4;
+  --ink-1: #242422;
+  --ink-2: #3d3d3a;
+  --ink-3: #565651;
+}
+
+:root[data-bg='paper'] {
+  --bg: #e9e4d8;
+  --surface: #f5f1e8;
+  --surface-2: #eee9de;
+  --surface-3: #e5dfd1;
+  --border: #d9d2c1;
+  --border-strong: #c2b9a4;
+  --ink-1: #282620;
+  --ink-2: #403d34;
+  --ink-3: #59554a;
+}

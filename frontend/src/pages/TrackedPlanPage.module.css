@@ -1,0 +1,25 @@
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.notice,
+.error {
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.notice {
+  border: 1px solid #c7ddfb;
+  background: #eaf2fc;
+  color: var(--ink-1);
+}
+
+.error {
+  border: 1px solid #fbd0cc;
+  background: #fdf0ee;
+  color: #9f2525;
+}

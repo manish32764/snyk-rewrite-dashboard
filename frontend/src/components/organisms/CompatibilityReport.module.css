@@ -1,0 +1,210 @@
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: var(--fs-xl);
+  letter-spacing: -0.02em;
+}
+
+.verdict {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.error {
+  color: #9f2525;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.fact span {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+
+.fact strong {
+  font-size: var(--fs-md);
+}
+
+.findings {
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.finding {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.findingHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.findingHead:hover {
+  background: var(--surface-2);
+}
+
+.chevron {
+  color: var(--ink-3);
+  transition: transform var(--transition);
+}
+
+.chevronOpen {
+  color: var(--ink-3);
+  transform: rotate(90deg);
+}
+
+.kind {
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.symbol {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.findingBody {
+  padding: 4px 16px 14px 40px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.location span {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.evidence {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.evidence dt {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.evidence dd {
+  margin: 2px 0 0;
+}
+
+.evidence ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.evidence code {
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+.none {
+  color: var(--ink-3);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-5);
+}
+
+.imports {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.imports li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.imports li span {
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.diag {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+
+/* Compact "how this was established" strip: the problems below are what matters. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.fact {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.fact strong {
+  font-size: 14px;
+}
+.muted { color: var(--ink-3); font-size: var(--fs-sm); }

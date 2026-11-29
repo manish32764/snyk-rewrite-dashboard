@@ -1,0 +1,75 @@
+/*
+ * Design tokens - the single source of visual truth. Components reference roles, never raw hex.
+ * Light themes only, by product decision.
+ * Severity colours follow the reference status palette (critical / serious / warning) and are always paired
+ * with a text label, never used alone.
+ */
+:root {
+  color-scheme: light;
+
+  /* Neutrals (canvas, cards, borders, ink) are defined per background in themes.css */
+  --ink-inverse: #ffffff;
+
+  /* Brand */
+  --brand-950: #071d44;
+  --brand-900: #0b2f6b;
+  --brand-800: #123f8a;
+  --brand-600: #2a78d6;
+  --brand-100: #e6effc;
+  --accent: #1baf7a;
+  --accent-ink: #0d7a53;
+
+  /* Severity (status palette) */
+  --sev-critical: #d03b3b;
+  --sev-high: #ec835a;
+  --sev-medium: #fab219;
+  --sev-low: #8a9bb4;
+  --sev-critical-bg: #fdecec;
+  --sev-high-bg: #fdf0ea;
+  --sev-medium-bg: #fff6e0;
+  --sev-low-bg: #eef2f7;
+
+  /* Verdicts */
+  --ok: #0e9f6e;
+  --ok-bg: #e7f7f0;
+  --warn: #c47f00;
+  --warn-solid: #f2a516;
+  --warn-bg: #fff5df;
+  --bad: #d03b3b;
+  --bad-bg: #fdecec;
+
+  /* Chart series (categorical, fixed order) */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+
+  /* Type */
+  --font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --fs-xs: 12.5px;
+  --fs-sm: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+  --fs-hero: 34px;
+
+  /* Space, radius, elevation */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 1px rgba(16, 24, 40, 0.04);
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 12px 40px -8px rgba(16, 24, 40, 0.16);
+  --ring: 0 0 0 3px rgba(42, 120, 214, 0.25);
+
+  --sidebar-w: 236px;
+  --transition: 140ms cubic-bezier(0.2, 0, 0, 1);
+}

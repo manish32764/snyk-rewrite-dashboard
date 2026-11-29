@@ -1,0 +1,80 @@
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.explore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.filters > :first-child {
+  flex: 1 1 280px;
+}
+
+.form {
+  display: grid;
+  gap: var(--sp-4);
+  max-width: 640px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form label > span {
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+
+.form small {
+  color: var(--ink-3);
+}
+
+.form > div {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+}
+
+.facts {
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.count {
+  align-self: center;
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.subTabs { margin: -6px 0 12px; font-size: var(--fs-sm); }

@@ -1,0 +1,14 @@
+.jdk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 4px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.tooNew {
+  color: #b42318;
+  font-weight: 600;
+}

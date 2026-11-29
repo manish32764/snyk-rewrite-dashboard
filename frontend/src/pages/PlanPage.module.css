@@ -1,0 +1,148 @@
+.controls {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(320px, 1.6fr) minmax(240px, 1fr);
+  gap: 22px;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.capacity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.capacity input {
+  width: 78px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-1);
+  font: inherit;
+  font-weight: 650;
+}
+
+.chip {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--brand-600);
+}
+
+.chipOn {
+  border-color: var(--brand-800);
+  background: var(--brand-100);
+  color: var(--brand-900);
+  font-weight: 600;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-1);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand-800);
+}
+
+.strategies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.strategy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.strategy strong {
+  color: var(--ink-1);
+  font-size: 14.5px;
+}
+
+.strategy span {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.strategy:hover {
+  border-color: var(--border-strong);
+}
+
+.strategyOn {
+  border-color: var(--brand-800);
+  background: var(--brand-100);
+  box-shadow: 0 0 0 1px var(--brand-800);
+}
+
+.assumptions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.assumptions li {
+  display: flex;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.assumptions svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--brand-600);
+}
+
+@media (max-width: 1200px) {
+  .controls,
+  .strategies {
+    grid-template-columns: 1fr;
+  }
+}
+.hint { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }

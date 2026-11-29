@@ -1,0 +1,92 @@
+/* Shared cell typography for table organisms. */
+.primary {
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+.owner {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.truncate {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand-800);
+  cursor: pointer;
+}
+
+.pkg {
+  color: var(--brand-800);
+  font-weight: 600;
+}
+
+.verdictLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.viewLink {
+  color: var(--brand-600);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.verdictLink:hover .viewLink {
+  text-decoration: underline;
+}
+
+.good {
+  color: var(--accent-ink);
+}
+
+.bad {
+  color: #9f2525;
+}
+
+/* Tight cluster for row actions. */
+td .inline {
+  gap: 2px;
+}

@@ -1,0 +1,27 @@
+.options {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.options label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 320px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.formats {
+  display: flex;
+  gap: 6px;
+}
+
+.error {
+  margin: var(--sp-3) 0 0;
+  color: #9f2525;
+  font-size: var(--fs-sm);
+}
