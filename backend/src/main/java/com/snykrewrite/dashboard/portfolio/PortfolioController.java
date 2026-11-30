@@ -51,7 +51,7 @@ class PortfolioController {
 
     @GetMapping("/hotspots")
     List<PackageHotspot> hotspots(PortfolioFilter filter,
-                                  @RequestParam(defaultValue = "15") @Min(1) @Max(200) int limit) {
+                                  @RequestParam(defaultValue = "15") @Min(1) @Max(5000) int limit) {
         return queries.hotspots(filter, limit);
     }
 

@@ -1,10 +1,12 @@
 package com.snykrewrite.dashboard.portfolio;
 
+import com.snykrewrite.dashboard.portfolio.PortfolioViews.FixEffort;
 import com.snykrewrite.dashboard.portfolio.PortfolioViews.PackageHotspot;
 import com.snykrewrite.dashboard.portfolio.PortfolioViews.ProjectRow;
 import com.snykrewrite.dashboard.portfolio.PortfolioViews.SeverityByType;
 import com.snykrewrite.dashboard.portfolio.PortfolioViews.Summary;
 import com.snykrewrite.dashboard.portfolio.PortfolioViews.TrendPoint;
+import com.snykrewrite.dashboard.portfolio.PortfolioViews.UpgradeLine;
 import com.snykrewrite.dashboard.shared.domain.SeverityCounts;
 import com.snykrewrite.dashboard.shared.web.PageResponse;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,6 +17,7 @@ import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -149,38 +152,54 @@ public class PortfolioQueryService {
                 .list();
     }
 
-    /** Packages causing the most open issues, with the versions in use and the most commonly recommended target. */
+    /** Packages causing the most open risk, with how far each repository has to move to fix them. */
     public List<PackageHotspot> hotspots(PortfolioFilter filter, int limit) {
         ProjectFilterSql f = ProjectFilterSql.of(filter);
         Map<String, Object> params = new HashMap<>(f.params());
         params.put("limit", limit);
+        Map<Long, List<UpgradeLine>> lines = upgradeLines(f);
         return jdbc.sql("""
                         WITH scope AS (%s),
                              latest AS (%s),
-                             plan AS (
-                                SELECT u.package_id,
-                                       array_agg(DISTINCT u.current_version ORDER BY u.current_version) AS versions,
-                                       mode() WITHIN GROUP (ORDER BY u.target_version)                AS target,
-                                       bool_or(u.major_version_jump)                                   AS major_jump
+                             rec AS (
+                                SELECT u.package_id, u.project_id, u.current_version, u.target_version, u.major_version_jump
                                 FROM upgrade_recommendation u JOIN latest l ON l.id = u.snapshot_id
-                                WHERE u.project_id IN (SELECT project_id FROM scope)
-                                GROUP BY u.package_id)
+                                WHERE u.project_id IN (SELECT project_id FROM scope)),
+                             versions AS (
+                                SELECT package_id, array_agg(DISTINCT current_version ORDER BY current_version) AS versions
+                                FROM rec GROUP BY package_id),
+                             per_project AS (
+                                SELECT package_id, project_id,
+                                       bool_or(target_version IS NULL) AS no_fix,
+                                       bool_or(major_version_jump)     AS major_jump
+                                FROM rec GROUP BY package_id, project_id),
+                             effort AS (
+                                SELECT package_id,
+                                       count(*) FILTER (WHERE NOT no_fix AND NOT major_jump) AS same_major,
+                                       count(*) FILTER (WHERE NOT no_fix AND major_jump)     AS major,
+                                       count(*) FILTER (WHERE no_fix)                        AS no_fix
+                                FROM per_project GROUP BY package_id)
                         SELECT p.id, p.ecosystem, p.namespace, p.name,
                                count(*) FILTER (WHERE i.severity = 'CRITICAL') AS c,
                                count(*) FILTER (WHERE i.severity = 'HIGH')     AS h,
                                count(*) FILTER (WHERE i.severity = 'MEDIUM')   AS m,
                                count(*) FILTER (WHERE i.severity = 'LOW')      AS l,
                                count(DISTINCT i.project_id)                    AS projects,
-                               plan.versions, plan.target, coalesce(plan.major_jump, false) AS major_jump
+                               count(DISTINCT i.advisory_id)                   AS advisories,
+                               versions.versions,
+                               coalesce(effort.same_major, 0)                  AS same_major,
+                               coalesce(effort.major, 0)                       AS major,
+                               coalesce(effort.no_fix, 0)                      AS no_fix
                         FROM issue i
                         JOIN software_package p ON p.id = i.package_id
-                        LEFT JOIN plan ON plan.package_id = p.id
+                        LEFT JOIN versions ON versions.package_id = p.id
+                        LEFT JOIN effort ON effort.package_id = p.id
                         WHERE i.status = 'OPEN' AND i.project_id IN (SELECT project_id FROM scope)
-                        GROUP BY p.id, plan.versions, plan.target, plan.major_jump
+                        GROUP BY p.id, versions.versions, effort.same_major, effort.major, effort.no_fix
                         ORDER BY count(*) FILTER (WHERE i.severity = 'CRITICAL') * 10
                                + count(*) FILTER (WHERE i.severity = 'HIGH') * 5
                                + count(*) FILTER (WHERE i.severity = 'MEDIUM') * 2
-                               + count(*) FILTER (WHERE i.severity = 'LOW') DESC
+                               + count(*) FILTER (WHERE i.severity = 'LOW') DESC, p.namespace, p.name
                         LIMIT :limit
                         """.formatted(f.projectIdSubquery(), LATEST_DEPENDENCY_SNAPSHOT))
                 .params(params)
@@ -188,9 +207,39 @@ public class PortfolioQueryService {
                         rs.getString("namespace").isEmpty() ? rs.getString("name")
                                 : rs.getString("namespace") + ":" + rs.getString("name"),
                         new SeverityCounts(rs.getInt("c"), rs.getInt("h"), rs.getInt("m"), rs.getInt("l")),
-                        rs.getInt("projects"), strings(rs.getArray("versions")), rs.getString("target"),
-                        rs.getBoolean("major_jump")))
+                        rs.getInt("projects"), rs.getInt("advisories"), strings(rs.getArray("versions")),
+                        lines.getOrDefault(rs.getLong("id"), List.of()),
+                        new FixEffort(rs.getInt("same_major"), rs.getInt("major"), rs.getInt("no_fix"))))
                 .list();
+    }
+
+    /**
+     * Upgrade paths per package, split by the major line in use. One target across all lines would be wrong: the
+     * most common target of repositories on 9.x is a downgrade for those on 10.x.
+     */
+    private Map<Long, List<UpgradeLine>> upgradeLines(ProjectFilterSql f) {
+        Map<Long, List<UpgradeLine>> byPackage = new HashMap<>();
+        jdbc.sql("""
+                        WITH scope AS (%s),
+                             latest AS (%s)
+                        SELECT u.package_id,
+                               split_part(u.current_version, '.', 1)           AS line,
+                               mode() WITHIN GROUP (ORDER BY u.target_version) AS target,
+                               u.major_version_jump                            AS major_jump,
+                               count(DISTINCT u.project_id)                    AS projects
+                        FROM upgrade_recommendation u JOIN latest l ON l.id = u.snapshot_id
+                        WHERE u.project_id IN (SELECT project_id FROM scope)
+                        GROUP BY u.package_id, split_part(u.current_version, '.', 1), u.major_version_jump,
+                                 (u.target_version IS NULL)
+                        ORDER BY u.package_id, projects DESC, line
+                        """.formatted(f.projectIdSubquery(), LATEST_DEPENDENCY_SNAPSHOT))
+                .params(f.params())
+                .query(rs -> {
+                    byPackage.computeIfAbsent(rs.getLong("package_id"), k -> new ArrayList<>())
+                            .add(new UpgradeLine(rs.getString("line"), rs.getString("target"),
+                                    rs.getBoolean("major_jump"), rs.getInt("projects")));
+                });
+        return byPackage;
     }
 
     public List<SeverityByType> byType(PortfolioFilter filter) {

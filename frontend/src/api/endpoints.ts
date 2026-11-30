@@ -44,7 +44,7 @@ export const portfolioApi = {
   trend: (f: PortfolioFilter) => http.get<TrendPoint[]>(`/portfolio/trend${filterQuery(f)}`),
   byType: (f: PortfolioFilter) =>
     http.get<{ type: 'DEPENDENCY' | 'CODE'; open: SeverityCounts }[]>(`/portfolio/by-type${filterQuery(f)}`),
-  hotspots: (f: PortfolioFilter, limit = 12) =>
+  hotspots: (f: PortfolioFilter, limit = 5000) =>
     http.get<PackageHotspot[]>(`/portfolio/hotspots${filterQuery(f, { limit })}`),
 };
 

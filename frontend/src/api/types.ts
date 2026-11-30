@@ -70,9 +70,10 @@ export interface PackageHotspot {
   packageName: string;
   open: SeverityCounts;
   projectsAffected: number;
+  advisories: number;
   versionsInUse: string[];
-  mostCommonTarget: string | null;
-  majorJumpNeeded: boolean;
+  upgradeLines: { line: string; target: string | null; majorJump: boolean; projects: number }[];
+  fixEffort: { sameMajor: number; major: number; noFix: number };
 }
 
 export interface ProjectDetail {

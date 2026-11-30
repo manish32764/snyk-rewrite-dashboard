@@ -155,10 +155,10 @@ export function DashboardPage() {
 
       <Card
         title="Package hotspots"
-        subtitle="One upgrade here clears issues in many repositories. Click a package to compare versions."
+        subtitle="Every vulnerable package in this selection. Sort or filter to pick what to upgrade; click a package to compare versions."
         padded={false}
       >
-        <HotspotTable rows={hotspots.data} loading={hotspots.isLoading} />
+        <HotspotTable rows={hotspots.data} loading={hotspots.isLoading} totalProjects={s?.projects} />
       </Card>
     </PageLayout>
   );

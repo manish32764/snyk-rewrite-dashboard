@@ -50,9 +50,18 @@ public final class PortfolioViews {
             String packageName,
             SeverityCounts open,
             int projectsAffected,
+            int advisories,
             List<String> versionsInUse,
-            String mostCommonTarget,
-            boolean majorJumpNeeded) {
+            List<UpgradeLine> upgradeLines,
+            FixEffort fixEffort) {
+    }
+
+    /** Repositories on one major version line that share the same kind of upgrade, with the most common target. */
+    public record UpgradeLine(String line, String target, boolean majorJump, int projects) {
+    }
+
+    /** Affected repositories by the hardest upgrade each one needs for a package; each is counted once. */
+    public record FixEffort(int sameMajor, int major, int noFix) {
     }
 
     public record SeverityByType(String type, SeverityCounts open) {

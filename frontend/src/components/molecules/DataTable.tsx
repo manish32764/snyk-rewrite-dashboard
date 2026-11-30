@@ -22,6 +22,8 @@ interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
   sort?: string;
   onSort?: (key: string) => void;
+  /** Direction shown on the sorted header; tables with a fixed order per key leave it unset. */
+  sortDirection?: 'asc' | 'desc';
   selectedKeys?: Set<string | number>;
   dense?: boolean;
 }
@@ -30,18 +32,22 @@ interface DataTableProps<T> {
  * Generic table: columns are data (a list of render strategies), so every table in the app shares layout,
  * loading, empty and sorting behaviour while owning only its column definitions.
  */
-export function DataTable<T>({ columns, rows, rowKey, loading, empty, onRowClick, sort, onSort, selectedKeys, dense }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, rowKey, loading, empty, onRowClick, sort, onSort, sortDirection, selectedKeys, dense }: DataTableProps<T>) {
   return (
     <div className={styles.scroll}>
       <table className={clsx(styles.table, dense && styles.dense)}>
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key} style={{ width: c.width, textAlign: c.align ?? 'left' }}>
+              <th
+                key={c.key}
+                style={{ width: c.width, textAlign: c.align ?? 'left' }}
+                aria-sort={sortDirection && sort === c.sortKey ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}
+              >
                 {c.sortKey && onSort ? (
                   <button type="button" className={clsx(styles.sort, sort === c.sortKey && styles.sorted)} onClick={() => onSort(c.sortKey!)}>
                     {c.header}
-                    <span aria-hidden>{sort === c.sortKey ? '▾' : ''}</span>
+                    <span aria-hidden>{sort === c.sortKey ? (sortDirection === 'asc' ? '▴' : '▾') : ''}</span>
                   </button>
                 ) : (
                   c.header

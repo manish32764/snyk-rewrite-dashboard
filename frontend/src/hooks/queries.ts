@@ -29,7 +29,7 @@ export const usePortfolioTrend = (f: PortfolioFilter) =>
 export const usePortfolioByType = (f: PortfolioFilter) =>
   useQuery({ queryKey: [...keys.portfolio(f), 'by-type'], queryFn: () => portfolioApi.byType(f), placeholderData: keepPreviousData });
 
-export const usePortfolioHotspots =(f: PortfolioFilter, limit = 12) =>
+export const usePortfolioHotspots =(f: PortfolioFilter, limit = 5000) =>
   useQuery({
     queryKey: [...keys.portfolio(f), 'hotspots', limit],
     queryFn: () => portfolioApi.hotspots(f, limit),
