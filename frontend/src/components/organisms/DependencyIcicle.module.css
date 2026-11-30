@@ -1,0 +1,43 @@
+.wrap { display: grid; gap: 8px; min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: var(--fs-sm); color: var(--ink-3); }
+.crumbs span { display: inline-flex; align-items: center; gap: 2px; }
+.crumbs button { border: 0; background: none; padding: 2px 4px; border-radius: 4px; color: var(--brand-600); font: inherit; cursor: pointer; }
+.crumbs button:hover { background: var(--surface-2); }
+.crumbs .here { color: var(--ink-1); font-weight: 650; cursor: default; }
+.crumbs .open { display: inline-flex; align-items: center; gap: 3px; margin-left: 10px; color: var(--ink-3); font-size: var(--fs-xs); }
+.size { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--ink-3); }
+.size button { padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; cursor: pointer; }
+.size button:disabled { opacity: 0.5; cursor: default; }
+.size .on { border-color: var(--brand-600); background: var(--brand-100); color: var(--ink-1); }
+.canvas { position: relative; width: 100%; min-width: 0; overflow: hidden; }
+.cell { cursor: pointer; }
+.cell rect { stroke: transparent; stroke-width: 2; }
+.cell:hover rect { stroke: var(--ink-1); }
+.critical { fill: color-mix(in srgb, var(--sev-critical) 42%, var(--surface)); }
+.high { fill: color-mix(in srgb, var(--sev-high) 42%, var(--surface)); }
+.medium { fill: color-mix(in srgb, var(--sev-medium) 45%, var(--surface)); }
+.low { fill: color-mix(in srgb, var(--sev-low) 40%, var(--surface)); }
+.clean { fill: var(--surface-2); stroke: var(--border) !important; stroke-width: 1 !important; }
+.unknown { stroke: var(--border) !important; }
+.txt { fill: var(--ink-2); font-size: 11.5px; pointer-events: none; }
+.txtStrong { fill: var(--ink-1); font-weight: 650; }
+/* severity edge on the left of each vulnerable box, so colour never stands alone (the label carries the count) */
+
+.tip { position: absolute; z-index: 5; display: grid; gap: 3px; min-width: 220px; max-width: 320px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); font-size: var(--fs-xs); color: var(--ink-2); pointer-events: none; }
+.tip b { color: var(--ink-1); font-size: var(--fs-sm); }
+.tip small { color: var(--ink-3); }
+.tipRow { display: flex; align-items: center; gap: 6px; }
+.tipNote { color: var(--ink-3); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: var(--fs-xs); color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--border); }
+.legend i.critical { background: color-mix(in srgb, var(--sev-critical) 42%, var(--surface)); }
+.legend i.high { background: color-mix(in srgb, var(--sev-high) 42%, var(--surface)); }
+.legend i.medium { background: color-mix(in srgb, var(--sev-medium) 45%, var(--surface)); }
+.legend i.low { background: color-mix(in srgb, var(--sev-low) 40%, var(--surface)); }
+.legend i.clean { background: var(--surface-2); }
+.unknownKey { background: repeating-linear-gradient(45deg, var(--border) 0 2px, var(--surface) 2px 5px); }
+.note { color: var(--ink-3); }
+.empty { padding: 18px; text-align: center; color: var(--ink-3); font-size: var(--fs-sm); }
+.sigma { color: var(--ink-1); }

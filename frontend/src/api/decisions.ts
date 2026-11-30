@@ -452,6 +452,10 @@ export interface TreeNode {
   vulns: Vulns;
   vulnerableBelow: number;
   vulnsBelow: number;
+  /** Vulnerabilities of every distinct jar version below this node, by severity. */
+  below: Vulns;
+  /** Own + below: the node's roll-up. */
+  rollup: Vulns;
   cycle: boolean;
   truncated: boolean;
   children: TreeNode[];
@@ -478,6 +482,9 @@ export interface JarTree {
   recommended: JarRecommendation[];
   children: TreeNode[];
   broughtBy: ParentNode[];
+  below: Vulns;
+  vulnerableBelow: number;
+  rollup: Vulns;
 }
 
 export interface TransitiveDep {
@@ -502,6 +509,38 @@ export interface CompareColumn {
 }
 
 export type LandscapePoint = Omit<CompareColumn, 'advisories' | 'transitive'>;
+
+/** One version of a jar, or of a framework (all its jars at that version): own + everything brought in, each jar once. */
+export interface RollupVersion {
+  version: string;
+  repositories: number;
+  jars: number;
+  own: Vulns;
+  transitive: Vulns;
+  total: Vulns;
+  vulnerableJars: number;
+  unknownJars: number;
+}
+
+export interface RollupJar {
+  coordinate: string;
+  version: string;
+  own: boolean;
+  /** The jar of the version that brings it in. */
+  via: string;
+  depth: number;
+  repositories: number;
+  vulns: Vulns;
+  advisories: JarAdvisory[];
+}
+
+export type RollupScope = { family: string } | { coordinate: string };
+const scopeQuery = (s: RollupScope) => ('family' in s ? `family=${encodeURIComponent(s.family)}` : `coordinate=${encodeURIComponent(s.coordinate)}`);
+
+export const rollupApi = {
+  versions: (s: RollupScope) => http.get<RollupVersion[]>(`/jars/rollup?${scopeQuery(s)}`),
+  detail: (s: RollupScope, version: string) => http.get<RollupJar[]>(`/jars/rollup/detail?${scopeQuery(s)}&version=${encodeURIComponent(version)}`),
+};
 
 export const explorerApi = {
   /** The server leaves out empty lists and "none reported" counts; filled back in here. */

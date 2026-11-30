@@ -1,4 +1,4 @@
-.counts { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.counts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; }
 .chip { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 18px; color: var(--ink-1); }
 .critical { background: var(--sev-critical-bg); box-shadow: inset 3px 0 0 var(--sev-critical); }
 .high { background: var(--sev-high-bg); box-shadow: inset 3px 0 0 var(--sev-high); }

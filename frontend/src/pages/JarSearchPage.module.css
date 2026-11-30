@@ -38,3 +38,4 @@
 .ok { color: var(--ok); }
 .tabBody { margin-top: 12px; }
 .stack { display: grid; gap: 14px; }
+.stack > * { min-width: 0; }

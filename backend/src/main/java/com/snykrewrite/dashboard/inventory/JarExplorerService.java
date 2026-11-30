@@ -65,6 +65,21 @@ public class JarExplorerService {
         boolean vulnerable() {
             return total > 0;
         }
+
+        static final Vulns NONE = new Vulns(Source.REPORT, 0, 0, 0, 0, 0);
+
+        Vulns plus(Vulns o) {
+            Source s = source == Source.UNKNOWN && o.total == 0 ? Source.UNKNOWN : Source.REPORT;
+            return new Vulns(s, critical + o.critical, high + o.high, medium + o.medium, low + o.low, total + o.total);
+        }
+
+        static Vulns sum(Collection<Vulns> all) {
+            Vulns out = NONE;
+            for (Vulns v : all) {
+                out = out.plus(v);
+            }
+            return out;
+        }
     }
 
     public record Advisory(String id, String severity, String title) {
@@ -85,7 +100,8 @@ public class JarExplorerService {
     }
 
     public record TreeNode(String coordinate, String version, int repositories, int directRepositories, Vulns vulns,
-                           int vulnerableBelow, int vulnsBelow, boolean cycle, boolean truncated, List<TreeNode> children) {
+                           int vulnerableBelow, int vulnsBelow, Vulns below, Vulns rollup, boolean cycle, boolean truncated,
+                           List<TreeNode> children) {
     }
 
     public record ParentNode(String coordinate, String version, int repositories, int directRepositories, Vulns vulns,
@@ -95,7 +111,7 @@ public class JarExplorerService {
     /** "PORTFOLIO": the tree as repositories resolve it; "POM": no repository runs this version, read from its POM. */
     public record Tree(String coordinate, String version, String source, int repositories, int directRepositories,
                        Vulns vulns, List<Advisory> advisories, List<Recommendation> recommended,
-                       List<TreeNode> children, List<ParentNode> broughtBy) {
+                       List<TreeNode> children, List<ParentNode> broughtBy, Vulns below, int vulnerableBelow, Vulns rollup) {
     }
 
     public record Dep(String coordinate, String version, int depth, String via, Vulns vulns) {
@@ -233,18 +249,21 @@ public class JarExplorerService {
 
     /** Snyk's public database, as stored: key -> severities (only status OK). */
     private Map<String, List<String>> storedDb(Collection<String> keys) {
+        Map<String, List<String>> out = new HashMap<>();
+        storedDbVulns(keys).forEach((k, list) -> out.put(k, list.stream().map(SnykVersionVulnsService.Vuln::severity).toList()));
+        return out;
+    }
+
+    /** Snyk's public database, as stored: key -> advisories (only status OK). */
+    private Map<String, List<SnykVersionVulnsService.Vuln>> storedDbVulns(Collection<String> keys) {
         if (keys.isEmpty()) {
             return Map.of();
         }
-        Map<String, List<String>> out = new HashMap<>();
+        Map<String, List<SnykVersionVulnsService.Vuln>> out = new HashMap<>();
         jdbc.sql("SELECT coordinate || '@' || version, vulns::text FROM snyk_version_vulns WHERE status = 'OK' AND coordinate || '@' || version = ANY(?)")
                 .param(keys.toArray(String[]::new))
                 .query(rs -> {
-                    List<String> sev = new ArrayList<>();
-                    for (SnykVersionVulnsService.Vuln v : json.readValue(rs.getString(2), SnykVersionVulnsService.Vuln[].class)) {
-                        sev.add(v.severity());
-                    }
-                    out.put(rs.getString(1), sev);
+                    out.put(rs.getString(1), List.of(json.readValue(rs.getString(2), SnykVersionVulnsService.Vuln[].class)));
                 });
         return out;
     }
@@ -350,7 +369,7 @@ public class JarExplorerService {
         Model m = model();
         String v = version == null || version.isBlank() ? mostUsed(m, coordinate) : version;
         if (v == null) {
-            return new Tree(coordinate, null, "NONE", 0, 0, Vulns.UNKNOWN, List.of(), List.of(), List.of(), List.of());
+            return new Tree(coordinate, null, "NONE", 0, 0, Vulns.UNKNOWN, List.of(), List.of(), List.of(), List.of(), Vulns.NONE, 0, Vulns.UNKNOWN);
         }
         String k = key(coordinate, v);
         boolean inPortfolio = m.children().containsKey(k) || m.usedIn().containsKey(k);
@@ -379,12 +398,16 @@ public class JarExplorerService {
         List<Recommendation> recs = recommendations(m).getOrDefault(coordinate, List.of());
         int[] pbudget = {MAX_PARENT_NODES};
         List<ParentNode> up = parents(m, k, 0, new HashSet<>(Set.of(k)), pbudget, db);
+        Map<String, Vulns> distinct = new HashMap<>();
+        kids.forEach(c -> walk(c, distinct));
+        distinct.remove(k);
+        Vulns below = Vulns.sum(distinct.values());
         return new Tree(coordinate, v, pomKids.isEmpty() ? "PORTFOLIO" : "POM", size(m.usedIn(), k), size(m.directIn(), k),
-                own, advisories(m, k), recs, kids, up);
+                own, advisories(m, k), recs, kids, up, below, distinct.size(), own.plus(below));
     }
 
     private static final Comparator<TreeNode> NODE_ORDER = Comparator
-            .comparingInt((TreeNode n) -> -(n.vulns().total() + n.vulnsBelow()))
+            .comparingInt((TreeNode n) -> -score(n.rollup()))
             .thenComparing(TreeNode::coordinate);
 
     private void collect(Model m, String k, List<String[]> pomKids, Set<String> keys) {
@@ -413,11 +436,11 @@ public class JarExplorerService {
         budget[0]--;
         Vulns own = version == null || version.isBlank() ? Vulns.UNKNOWN : vulnsOf(m, k, db);
         if (path.contains(k)) {
-            return new TreeNode(coordinate, version, size(m.usedIn(), k), size(m.directIn(), k), own, 0, 0, true, false, List.of());
+            return new TreeNode(coordinate, version, size(m.usedIn(), k), size(m.directIn(), k), own, 0, 0, Vulns.NONE, own, true, false, List.of());
         }
         Map<String, Set<Long>> kidsOf = m.children().getOrDefault(k, Map.of());
         if (depth >= MAX_DEPTH || budget[0] <= 0) {
-            return new TreeNode(coordinate, version, size(m.usedIn(), k), size(m.directIn(), k), own, 0, 0, false, !kidsOf.isEmpty(), List.of());
+            return new TreeNode(coordinate, version, size(m.usedIn(), k), size(m.directIn(), k), own, 0, 0, Vulns.NONE, own, false, !kidsOf.isEmpty(), List.of());
         }
         path.add(k);
         List<TreeNode> kids = new ArrayList<>();
@@ -426,17 +449,22 @@ public class JarExplorerService {
         }
         path.remove(k);
         kids.sort(NODE_ORDER);
-        Set<String> vulnerable = new HashSet<>();
-        int[] below = {0};
-        kids.forEach(c -> walk(c, vulnerable, below));
-        return new TreeNode(coordinate, version, size(m.usedIn(), k), size(m.directIn(), k), own, vulnerable.size(), below[0], false, false, kids);
+        // Roll-up: the node's own vulnerabilities plus those of every distinct jar version below it (counted once,
+        // however many branches bring it in).
+        Map<String, Vulns> distinct = new HashMap<>();
+        kids.forEach(c -> walk(c, distinct));
+        distinct.remove(k);
+        Vulns below = Vulns.sum(distinct.values());
+        return new TreeNode(coordinate, version, size(m.usedIn(), k), size(m.directIn(), k), own, distinct.size(), below.total(),
+                below, own.plus(below), false, false, kids);
     }
 
-    private static void walk(TreeNode n, Set<String> vulnerable, int[] total) {
-        if (n.vulns().vulnerable() && vulnerable.add(key(n.coordinate(), n.version()))) {
-            total[0] += n.vulns().total();
+    /** Every distinct vulnerable jar version in the subtree. */
+    private static void walk(TreeNode n, Map<String, Vulns> vulnerable) {
+        if (n.vulns().vulnerable()) {
+            vulnerable.putIfAbsent(key(n.coordinate(), n.version()), n.vulns());
         }
-        n.children().forEach(c -> walk(c, vulnerable, total));
+        n.children().forEach(c -> walk(c, vulnerable));
     }
 
     private List<ParentNode> parents(Model m, String k, int depth, Set<String> path, int[] budget, Map<String, List<String>> db) {
@@ -590,6 +618,132 @@ public class JarExplorerService {
         all.addAll(ownRecommendations(m, coordinate).keySet());
         List<String> out = new ArrayList<>(all);
         out.sort(Comparator.comparing(ArtifactVersion::of));
+        return out;
+    }
+
+    // ------------------------------------------------------------------------------------------- roll-up per version
+
+    /**
+     * One version of a jar, or of a framework (every jar of the family at that version), with the vulnerabilities of
+     * those jars ("own") and of every distinct jar version they bring in, however deep ("transitive").
+     */
+    public record RollupVersion(String version, int repositories, int jars, Vulns own, Vulns transitive, Vulns total,
+                                int vulnerableJars, int unknownJars) {
+    }
+
+    /** A vulnerable (or not yet known) jar version inside a version's roll-up, with its advisories. */
+    public record RollupJar(String coordinate, String version, boolean own, String via, int depth, int repositories,
+                            Vulns vulns, List<Advisory> advisories) {
+    }
+
+    private record Closure(Set<String> roots, Map<String, String> via, Map<String, Integer> depth) {
+    }
+
+    private static Set<String> rootCoordinates(Model m, String family, String coordinate) {
+        if (coordinate != null && !coordinate.isBlank()) {
+            return Set.of(coordinate);
+        }
+        Set<String> out = new HashSet<>();
+        m.versionsOf().keySet().forEach(c -> {
+            if (family(c).equals(family)) {
+                out.add(c);
+            }
+        });
+        return out;
+    }
+
+    /** The root jar versions at this version, and everything they bring in (breadth first: the shallowest path wins). */
+    private static Closure closure(Model m, Set<String> rootCoords, String version) {
+        Set<String> roots = new LinkedHashSet<>();
+        for (String c : rootCoords) {
+            if (m.versionsOf().getOrDefault(c, Set.of()).contains(version)) {
+                roots.add(key(c, version));
+            }
+        }
+        Map<String, String> via = new LinkedHashMap<>();
+        Map<String, Integer> depth = new HashMap<>();
+        java.util.ArrayDeque<String> queue = new java.util.ArrayDeque<>();
+        for (String r : roots) {
+            via.put(r, coordOf(r));
+            depth.put(r, 0);
+            queue.add(r);
+        }
+        while (!queue.isEmpty()) {
+            String cur = queue.poll();
+            for (String c : m.children().getOrDefault(cur, Map.of()).keySet()) {
+                if (!via.containsKey(c)) {
+                    via.put(c, via.get(cur));
+                    depth.put(c, depth.get(cur) + 1);
+                    queue.add(c);
+                }
+            }
+        }
+        return new Closure(roots, via, depth);
+    }
+
+    /** Every version of the jar (or framework) in use, each with its own and brought-in vulnerabilities, oldest first. */
+    public List<RollupVersion> rollup(String family, String coordinate) {
+        Model m = model();
+        Set<String> rootCoords = rootCoordinates(m, family, coordinate);
+        Set<String> versions = new HashSet<>();
+        rootCoords.forEach(c -> versions.addAll(m.versionsOf().getOrDefault(c, Set.of())));
+        Map<String, Closure> closures = new HashMap<>();
+        Set<String> allKeys = new HashSet<>();
+        for (String v : versions) {
+            Closure cl = closure(m, rootCoords, v);
+            closures.put(v, cl);
+            allKeys.addAll(cl.via().keySet());
+        }
+        Map<String, List<String>> db = storedDb(allKeys);
+        List<RollupVersion> out = new ArrayList<>();
+        closures.forEach((v, cl) -> {
+            List<Vulns> own = new ArrayList<>();
+            List<Vulns> trans = new ArrayList<>();
+            int vulnerable = 0;
+            int unknown = 0;
+            for (String k : cl.via().keySet()) {
+                Vulns x = vulnsOf(m, k, db);
+                if (x.source() == Source.UNKNOWN) {
+                    unknown++;
+                    continue;
+                }
+                if (x.vulnerable()) {
+                    vulnerable++;
+                }
+                (rootCoords.contains(coordOf(k)) ? own : trans).add(x);
+            }
+            Set<Long> repos = new HashSet<>();
+            cl.roots().forEach(r -> repos.addAll(m.usedIn().getOrDefault(r, Set.of())));
+            Vulns o = Vulns.sum(own);
+            Vulns t = Vulns.sum(trans);
+            out.add(new RollupVersion(v, repos.size(), cl.roots().size(), o, t, o.plus(t), vulnerable, unknown));
+        });
+        out.sort(Comparator.comparing((RollupVersion r) -> ArtifactVersion.of(r.version())));
+        return out;
+    }
+
+    /** The vulnerable and not-yet-known jar versions that make up one version's roll-up, worst first. */
+    public List<RollupJar> rollupDetail(String family, String coordinate, String version) {
+        Model m = model();
+        Set<String> rootCoords = rootCoordinates(m, family, coordinate);
+        Closure cl = closure(m, rootCoords, version);
+        Map<String, List<SnykVersionVulnsService.Vuln>> dbFull = storedDbVulns(cl.via().keySet());
+        Map<String, List<String>> db = new HashMap<>();
+        dbFull.forEach((k, l) -> db.put(k, l.stream().map(SnykVersionVulnsService.Vuln::severity).toList()));
+        List<RollupJar> out = new ArrayList<>();
+        cl.via().forEach((k, via) -> {
+            Vulns x = vulnsOf(m, k, db);
+            if (!x.vulnerable() && x.source() != Source.UNKNOWN) {
+                return;
+            }
+            List<Advisory> adv = x.source() == Source.SNYK_DB
+                    ? dbFull.getOrDefault(k, List.of()).stream().map(d -> new Advisory(d.id(), d.severity(), d.title()))
+                            .sorted(Comparator.comparingInt((Advisory a) -> rank(a.severity())).thenComparing(Advisory::title)).toList()
+                    : advisories(m, k);
+            out.add(new RollupJar(coordOf(k), versionOf(k), rootCoords.contains(coordOf(k)), via, cl.depth().get(k),
+                    size(m.usedIn(), k), x, adv));
+        });
+        out.sort(Comparator.comparingInt((RollupJar j) -> -score(j.vulns())).thenComparing(RollupJar::coordinate));
         return out;
     }
 

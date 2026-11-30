@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { decisionsApi, explorerApi, importApi, inventoryApi, jarApi, similarityApi, snykVersionsApi, usageApi, type Outcome, type StepRef } from '@/api/decisions';
+import { decisionsApi, explorerApi, importApi, inventoryApi, jarApi, rollupApi, similarityApi, snykVersionsApi, usageApi, type Outcome, type RollupScope, type StepRef } from '@/api/decisions';
 import type { Scenario, UpgradeScenarios } from '@/api/types';
 import { keys } from './queries';
 
@@ -125,6 +125,12 @@ export const useForcedElsewhere = (id: number, springBoot: string | null, jars: 
     placeholderData: keepPreviousData,
   });
 
+export const useRollup = (scope: RollupScope | null) =>
+  useQuery({ queryKey: ['jar-rollup', scope], queryFn: () => rollupApi.versions(scope!), enabled: !!scope, staleTime: 5 * 60_000 });
+
+export const useRollupDetail = (scope: RollupScope | null, version: string | null) =>
+  useQuery({ queryKey: ['jar-rollup-detail', scope, version], queryFn: () => rollupApi.detail(scope!, version!), enabled: !!scope && !!version, staleTime: 5 * 60_000 });
+
 export const useJarCatalog = () => useQuery({ queryKey: ['jar-catalog'], queryFn: explorerApi.catalog, staleTime: 5 * 60_000 });
 
 export const useJarTree = (coordinate: string | null, version: string | null) =>
@@ -154,7 +160,7 @@ export const useFetchMissingSnyk = () => {
   return useMutation({
     mutationFn: explorerApi.fetchMissing,
     onSuccess: () => {
-      for (const k of ['jar-tree', 'jar-landscape', 'jar-compare', 'snyk-versions']) void qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ['jar-tree', 'jar-landscape', 'jar-compare', 'jar-rollup', 'jar-rollup-detail', 'snyk-versions']) void qc.invalidateQueries({ queryKey: [k] });
     },
   });
 };

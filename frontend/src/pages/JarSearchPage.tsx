@@ -1,11 +1,12 @@
-import { GitCompareArrows, ListTree, Server, ShieldAlert } from 'lucide-react';
+import { GitCompareArrows, ListTree, Server, ShieldAlert, Sigma } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { JarVersion } from '@/api/decisions';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { Tabs } from '@/components/molecules/Tabs';
 import { VulnCount } from '@/components/molecules/VulnCount';
-import { DependencyTreeView } from '@/components/organisms/DependencyTreeView';
+import { DependencyTreeView, type TreeLayout } from '@/components/organisms/DependencyTreeView';
+import { VersionRollupTable } from '@/components/organisms/VersionRollupTable';
 import { JarPicker } from '@/components/organisms/JarPicker';
 import { JarRepositoriesTable } from '@/components/organisms/JarRepositoriesTable';
 import { SnykVersionTable } from '@/components/organisms/SnykVersionTable';
@@ -16,7 +17,7 @@ import { PageLayout } from '@/components/templates/PageLayout';
 import { useInventoryStatus, useJarCatalog, useJarLandscape, useJarVersions } from '@/hooks/decisions';
 import styles from './JarSearchPage.module.css';
 
-type Tab = 'tree' | 'compare' | 'repos' | 'snyk';
+type Tab = 'tree' | 'versions' | 'compare' | 'repos' | 'snyk';
 const artifact = (c: string) => c.split(':')[1] ?? c;
 
 /** The version most repositories run (newest on a tie). */
@@ -117,7 +118,12 @@ export function JarSearchPage() {
       )}
 
       {!coordinate ? (
-        catalog.data && <VulnerableJarsTable catalog={catalog.data} family={family} onPick={(c) => pickJar(c)} />
+        catalog.data && (
+          <div className={styles.stack}>
+            {family && family !== 'Other' && <VersionRollupTable key={family} scope={{ family }} title={family} />}
+            <VulnerableJarsTable catalog={catalog.data} family={family} onPick={(c) => pickJar(c)} />
+          </div>
+        )
       ) : (
         <>
           <div className={styles.jarCard}>
@@ -169,6 +175,7 @@ export function JarSearchPage() {
           <Tabs<Tab>
             items={[
               { key: 'tree', label: 'Dependency tree', icon: <ListTree size={14} /> },
+              { key: 'versions', label: 'Versions Σ', icon: <Sigma size={14} /> },
               { key: 'compare', label: 'Compare versions', icon: <GitCompareArrows size={14} /> },
               { key: 'repos', label: 'Repositories', icon: <Server size={14} />, count: entry?.repositories },
               { key: 'snyk', label: 'Snyk per version', icon: <ShieldAlert size={14} /> },
@@ -182,9 +189,14 @@ export function JarSearchPage() {
                 coordinate={coordinate}
                 version={treeVersion}
                 versions={options}
+                layout={(params.get('view') as TreeLayout | null) ?? 'map'}
+                onLayout={(l) => set({ view: l === 'map' ? null : l })}
                 onVersion={(v) => set({ v })}
                 onPickJar={(c, v) => (c === coordinate ? set({ v }) : pickJar(c, v))}
               />
+            )}
+            {tab === 'versions' && (
+              <VersionRollupTable key={coordinate} scope={{ coordinate }} title={artifact(coordinate)} onPickVersion={(v) => set({ tab: null, v })} />
             )}
             {tab === 'compare' && (
               <div className={styles.stack}>

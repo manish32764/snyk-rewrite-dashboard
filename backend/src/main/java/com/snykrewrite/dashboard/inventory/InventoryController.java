@@ -92,6 +92,21 @@ class InventoryController {
         return explorer.landscape(coordinate);
     }
 
+    /** Every version of a jar (coordinate) or framework (family) in use, with own + brought-in vulnerabilities. */
+    @GetMapping("/jars/rollup")
+    List<JarExplorerService.RollupVersion> rollup(@RequestParam(required = false) String family,
+                                                  @RequestParam(required = false) String coordinate) {
+        return explorer.rollup(family, coordinate);
+    }
+
+    /** The vulnerable jars (own and brought in) that make up one version's roll-up, with their advisories. */
+    @GetMapping("/jars/rollup/detail")
+    List<JarExplorerService.RollupJar> rollupDetail(@RequestParam(required = false) String family,
+                                                    @RequestParam(required = false) String coordinate,
+                                                    @RequestParam String version) {
+        return explorer.rollupDetail(family, coordinate, version);
+    }
+
     record CompareRequest(@NotNull String coordinate, @NotNull @Size(min = 1, max = 6) List<String> versions) {
     }
 
