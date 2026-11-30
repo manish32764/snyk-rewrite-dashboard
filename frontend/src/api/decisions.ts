@@ -400,6 +400,136 @@ export const jarApi = {
     http.post<ForcedElsewhere[]>(`/projects/${id}/forced-elsewhere`, { springBoot, jars }),
 };
 
+// ------------------------------------------------------------------------------------------- jar explorer
+
+/** REPORT: open issues in the uploaded Snyk reports; CLEAN: a scanned repository runs it with none; SNYK_DB: Snyk's public database; UNKNOWN: never scanned nor fetched. */
+export type VulnSource = 'REPORT' | 'CLEAN' | 'SNYK_DB' | 'UNKNOWN';
+
+export interface Vulns {
+  source: VulnSource;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  total: number;
+}
+
+export const NO_VULNS: Vulns = { source: 'CLEAN', critical: 0, high: 0, medium: 0, low: 0, total: 0 };
+
+export interface JarAdvisory {
+  id: string;
+  severity: Severity;
+  title: string;
+}
+
+/** Snyk says: upgrade `via` to `toVersion` (for a transitive jar, `via` is the direct dependency that brings it in). */
+export interface JarRecommendation {
+  via: string;
+  toVersion: string;
+  repositories: number;
+}
+
+export interface CatalogEntry {
+  coordinate: string;
+  family: string;
+  repositories: number;
+  directRepositories: number;
+  versions: number;
+  vulns: Vulns;
+  vulnerableRepositories: number;
+  vulnerableVersions: { version: string; vulns: Vulns; repositories: number }[];
+  recommended: JarRecommendation[];
+  /** Vulnerabilities of the jars this jar brings in (Snyk: introduced through it). */
+  brings: Vulns;
+  bringsJars: number;
+}
+
+export interface TreeNode {
+  coordinate: string;
+  version: string | null;
+  repositories: number;
+  directRepositories: number;
+  vulns: Vulns;
+  vulnerableBelow: number;
+  vulnsBelow: number;
+  cycle: boolean;
+  truncated: boolean;
+  children: TreeNode[];
+}
+
+export interface ParentNode {
+  coordinate: string;
+  version: string;
+  repositories: number;
+  directRepositories: number;
+  vulns: Vulns;
+  truncated: boolean;
+  parents: ParentNode[];
+}
+
+export interface JarTree {
+  coordinate: string;
+  version: string | null;
+  source: 'PORTFOLIO' | 'POM' | 'NONE';
+  repositories: number;
+  directRepositories: number;
+  vulns: Vulns;
+  advisories: JarAdvisory[];
+  recommended: JarRecommendation[];
+  children: TreeNode[];
+  broughtBy: ParentNode[];
+}
+
+export interface TransitiveDep {
+  coordinate: string;
+  version: string | null;
+  depth: number;
+  via: string;
+  vulns: Vulns;
+}
+
+export interface CompareColumn {
+  version: string;
+  source: JarTree['source'];
+  repositories: number;
+  recommendedFor: number;
+  own: Vulns;
+  advisories: JarAdvisory[];
+  transitive: TransitiveDep[];
+  transitiveTotal: Vulns;
+  vulnerableTransitive: number;
+  unknownTransitive: number;
+}
+
+export type LandscapePoint = Omit<CompareColumn, 'advisories' | 'transitive'>;
+
+export const explorerApi = {
+  /** The server leaves out empty lists and "none reported" counts; filled back in here. */
+  catalog: () =>
+    http.get<Partial<CatalogEntry>[]>('/jars/catalog').then((list) =>
+      list.map(
+        (e): CatalogEntry => ({
+          coordinate: e.coordinate!,
+          family: e.family ?? 'Other',
+          repositories: e.repositories ?? 0,
+          directRepositories: e.directRepositories ?? 0,
+          versions: e.versions ?? 0,
+          vulns: e.vulns ?? NO_VULNS,
+          vulnerableRepositories: e.vulnerableRepositories ?? 0,
+          vulnerableVersions: e.vulnerableVersions ?? [],
+          recommended: e.recommended ?? [],
+          brings: e.brings ?? NO_VULNS,
+          bringsJars: e.bringsJars ?? 0,
+        }),
+      ),
+    ),
+  tree: (coordinate: string, version: string | null) =>
+    http.get<JarTree>(`/jars/tree?coordinate=${encodeURIComponent(coordinate)}${version ? `&version=${encodeURIComponent(version)}` : ''}`),
+  landscape: (coordinate: string) => http.get<LandscapePoint[]>(`/jars/landscape?coordinate=${encodeURIComponent(coordinate)}`),
+  compare: (coordinate: string, versions: string[]) => http.post<CompareColumn[]>('/jars/compare', { coordinate, versions }),
+  fetchMissing: (jars: { packageName: string; toVersion: string }[]) => http.post<{ fetched: number }>('/jars/snyk/fetch-missing', { jars }),
+};
+
 // ------------------------------------------------------------------------------------------- Snyk per version
 
 export interface SnykVuln {

@@ -20,11 +20,13 @@ class InventoryController {
     private final InventoryService inventory;
     private final JarSearchService jars;
     private final SnykVersionVulnsService snyk;
+    private final JarExplorerService explorer;
 
-    InventoryController(InventoryService inventory, JarSearchService jars, SnykVersionVulnsService snyk) {
+    InventoryController(InventoryService inventory, JarSearchService jars, SnykVersionVulnsService snyk, JarExplorerService explorer) {
         this.inventory = inventory;
         this.jars = jars;
         this.snyk = snyk;
+        this.explorer = explorer;
     }
 
     record VersionsRequest(@NotNull String coordinate, @NotNull @Size(max = 200) List<String> versions) {
@@ -68,6 +70,49 @@ class InventoryController {
     @PostMapping("/projects/{id}/forced-elsewhere")
     List<JarSearchService.ForcedElsewhere> forcedElsewhere(@PathVariable long id, @RequestBody @Validated ForcedRequest body) {
         return jars.forcedElsewhere(id, body.springBoot() == null || body.springBoot().isBlank() || "current".equals(body.springBoot()) ? null : body.springBoot(), body.jars());
+    }
+
+    // ------------------------------------------------------------------------------------------- jar explorer
+
+    /** Every jar the portfolio runs, with its family, Snyk vulnerabilities and recommendations. */
+    @GetMapping("/jars/catalog")
+    List<JarExplorerService.CatalogEntry> catalog() {
+        return explorer.catalog();
+    }
+
+    /** A jar version's dependency tree: what brings it in and what it brings in, vulnerabilities on every node. */
+    @GetMapping("/jars/tree")
+    JarExplorerService.Tree tree(@RequestParam String coordinate, @RequestParam(required = false) String version) {
+        return explorer.tree(coordinate, version);
+    }
+
+    /** Every version in use or recommended, with its own and brought-in vulnerabilities (for the version chart). */
+    @GetMapping("/jars/landscape")
+    List<JarExplorerService.LandscapePoint> landscape(@RequestParam String coordinate) {
+        return explorer.landscape(coordinate);
+    }
+
+    record CompareRequest(@NotNull String coordinate, @NotNull @Size(min = 1, max = 6) List<String> versions) {
+    }
+
+    /** Versions side by side, including every jar each one brings in. */
+    @PostMapping("/jars/compare")
+    List<JarExplorerService.CompareColumn> compare(@RequestBody @Validated CompareRequest body) {
+        return explorer.compare(body.coordinate(), body.versions());
+    }
+
+    record FetchRequest(@NotNull @Size(max = 500) List<JarSearchService.JarRef> jars) {
+    }
+
+    /** Fetches jar versions not yet known from Snyk's vulnerability database (up to 60 per call). */
+    @PostMapping("/jars/snyk/fetch-missing")
+    java.util.Map<String, Integer> fetchMissing(@RequestBody @Validated FetchRequest body) {
+        return java.util.Map.of("fetched", snyk.fetchMissing(body.jars()));
+    }
+
+    @PostMapping("/jars/explorer/reload")
+    void reload() {
+        explorer.invalidate();
     }
 
     @GetMapping("/inventory/status")

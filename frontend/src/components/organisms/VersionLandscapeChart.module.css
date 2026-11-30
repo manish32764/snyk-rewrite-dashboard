@@ -1,0 +1,37 @@
+.wrap { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.head h3 { margin: 0; font-size: var(--fs-md); color: var(--ink-1); }
+.head p { margin: 4px 0 0; max-width: 760px; color: var(--ink-2); font-size: var(--fs-sm); }
+.toggles { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--ink-2); }
+.toggles label { display: inline-flex; align-items: center; gap: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--fs-xs); font-weight: 550; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.hatchSwatch { background: repeating-linear-gradient(45deg, var(--ink-3) 0 2px, var(--surface-2) 2px 5px); }
+.unknownSwatch { display: inline-block; width: 10px; height: 10px; border: 1.5px dashed var(--ink-3); border-radius: 3px; }
+.scroller { position: relative; overflow-x: auto; overflow-y: hidden; }
+.grid { stroke: var(--border); stroke-width: 1; }
+.baseline { stroke: var(--ink-3); stroke-width: 1; }
+.majorLine { stroke: var(--border); stroke-dasharray: 3 3; }
+.axis { fill: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.col { cursor: pointer; }
+.hit { fill: transparent; }
+.hitOn { fill: var(--surface-2); }
+.unknownBar { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.zeroBar { fill: var(--ok); }
+.selRing { fill: none; stroke: var(--brand-600); stroke-width: 2; }
+.vlabel { fill: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.vlabelOn { fill: var(--ink-1); font-weight: 650; }
+.star { fill: var(--brand-600); color: var(--brand-600); font-size: 11px; font-weight: 700; }
+.bestTxt { fill: var(--ok); font-size: 10px; font-weight: 700; }
+.major { fill: var(--ink-2); font-size: 11px; font-weight: 650; }
+.tooltip { position: absolute; z-index: 5; min-width: 210px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); font-size: var(--fs-xs); color: var(--ink-2); pointer-events: none; }
+.tooltip b { color: var(--ink-1); font-size: var(--fs-sm); }
+.trow { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 8px; margin-top: 4px; }
+.tval { color: var(--ink-1); font-weight: 650; font-variant-numeric: tabular-nums; }
+.tnote { margin-top: 6px; color: var(--ink-3); }
+.tableView { font-size: var(--fs-xs); color: var(--ink-2); }
+.tableView summary { cursor: pointer; color: var(--ink-3); }
+.tableView table { margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tableView th, .tableView td { padding: 3px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+.tableView th:first-child, .tableView td:first-child { text-align: left; }

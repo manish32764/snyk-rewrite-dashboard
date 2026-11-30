@@ -1,194 +1,214 @@
-import clsx from 'clsx';
-import { ArrowDown, ArrowUp, Search } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import type { How, JarHit } from '@/api/decisions';
-import { Badge, type BadgeTone } from '@/components/atoms/Badge';
-import { TextInput } from '@/components/atoms/Field';
+import { GitCompareArrows, ListTree, Server, ShieldAlert } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import type { JarVersion } from '@/api/decisions';
 import { Skeleton } from '@/components/atoms/Skeleton';
-import { PageLayout } from '@/components/templates/PageLayout';
+import { Tabs } from '@/components/molecules/Tabs';
+import { VulnCount } from '@/components/molecules/VulnCount';
+import { DependencyTreeView } from '@/components/organisms/DependencyTreeView';
+import { JarPicker } from '@/components/organisms/JarPicker';
+import { JarRepositoriesTable } from '@/components/organisms/JarRepositoriesTable';
 import { SnykVersionTable } from '@/components/organisms/SnykVersionTable';
-import { useInventoryStatus, useJarSearch, useJarSuggest, useJarVersions } from '@/hooks/decisions';
+import { VersionCompare } from '@/components/organisms/VersionCompare';
+import { VersionLandscapeChart } from '@/components/organisms/VersionLandscapeChart';
+import { VulnerableJarsTable } from '@/components/organisms/VulnerableJarsTable';
+import { PageLayout } from '@/components/templates/PageLayout';
+import { useInventoryStatus, useJarCatalog, useJarLandscape, useJarVersions } from '@/hooks/decisions';
 import styles from './JarSearchPage.module.css';
 
-const HOW: Record<How, { label: string; tone: BadgeTone; hint: string }> = {
-  FORCED: { label: 'forced', tone: 'warn', hint: 'Runs a different version than its Spring Boot (or the jar that brings it in) would give it' },
-  MANAGED: { label: 'from Spring Boot', tone: 'brand', hint: 'The version its Spring Boot release manages' },
-  FROM_PARENT: { label: 'from a library', tone: 'neutral', hint: 'The version the jar that brings it in asks for' },
-  DIRECT: { label: 'declared', tone: 'neutral', hint: 'Declared in its own build, not managed by Spring Boot' },
-};
+type Tab = 'tree' | 'compare' | 'repos' | 'snyk';
+const artifact = (c: string) => c.split(':')[1] ?? c;
 
-type SortKey = 'slug' | 'version' | 'how' | 'boot' | 'spring';
-const vkey = (v: string | null) => (v ? v.split(/[.-]/).map((x) => (parseInt(x, 10) || 0).toString().padStart(6, '0')).join('.') : '');
-const SORT: Record<SortKey, (h: JarHit) => string> = {
-  slug: (h) => h.slug.toLowerCase(),
-  version: (h) => vkey(h.version),
-  how: (h) => h.how,
-  boot: (h) => vkey(h.bootVersion),
-  spring: (h) => vkey(h.springVersion),
-};
+/** The version most repositories run (newest on a tie). */
+function mostUsed(versions: JarVersion[]) {
+  return [...versions].filter((v) => v.repositories > 0).sort((a, b) => b.repositories - a.repositories)[0]?.version ?? null;
+}
 
 /**
- * Where a jar runs in the portfolio: type a jar (and optionally a version or an a.b line) and see every repository
- * that has it, whether it forces it or gets it from Spring Boot / a library, and which Spring and frameworks it uses.
+ * Jar explorer. Pick a framework and a jar (vulnerable ones first) - or browse the vulnerable jars of a framework - then:
+ * the dependency tree around a version (what brings it in, what it brings in, vulnerabilities on every node), every
+ * version on a chart with its vulnerabilities and Snyk's recommendations, side-by-side comparison with a suggested pick,
+ * and where it runs in the repositories.
  */
 export function JarSearchPage() {
   const [params, setParams] = useSearchParams();
   const coordinate = params.get('jar');
-  const [typed, setTyped] = useState(coordinate ?? '');
-  const [version, setVersion] = useState(params.get('version') ?? '');
-  const [forcedOnly, setForcedOnly] = useState(params.get('forced') === 'true');
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'version', desc: true });
-  const suggest = useJarSuggest(coordinate === typed ? '' : typed);
+  const family = params.get('family') ?? '';
+  const vulnerableOnly = params.get('all') !== 'true';
+  const tab = (params.get('tab') as Tab | null) ?? 'tree';
+  const treeVersion = params.get('v');
+  const compareParam = params.get('cmp');
+  const catalog = useJarCatalog();
   const versions = useJarVersions(coordinate);
-  const hits = useJarSearch(coordinate, version, forcedOnly);
+  const landscape = useJarLandscape(tab === 'compare' ? coordinate : null);
   const inventory = useInventoryStatus();
 
-  const choose = (c: string) => {
-    setTyped(c);
+  const set = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
-    next.set('jar', c);
-    setParams(next, { replace: true });
-  };
-  const setVer = (v: string) => {
-    setVersion(v);
-    const next = new URLSearchParams(params);
-    if (v) next.set('version', v);
-    else next.delete('version');
+    for (const [k, v] of Object.entries(changes)) {
+      if (v === null || v === '') next.delete(k);
+      else next.set(k, v);
+    }
     setParams(next, { replace: true });
   };
 
-  const rows = useMemo(() => {
-    const f = SORT[sort.key];
-    return [...(hits.data ?? [])].sort((a, b) => (sort.desc ? -1 : 1) * f(a).localeCompare(f(b)) || a.slug.localeCompare(b.slug));
-  }, [hits.data, sort]);
-  const repos = new Set(rows.map((r) => r.projectId)).size;
-  const forced = new Set(rows.filter((r) => r.how === 'FORCED').map((r) => r.projectId)).size;
-  const th = (k: SortKey, label: ReactNode) => (
-    <th>
-      <button type="button" className={clsx(styles.sort, sort.key === k && styles.sorted)} onClick={() => setSort((s) => ({ key: k, desc: s.key === k ? !s.desc : k !== 'slug' }))}>
-        {label}
-        {sort.key === k && (sort.desc ? <ArrowDown size={11} /> : <ArrowUp size={11} />)}
-      </button>
-    </th>
+  const entry = catalog.data?.find((e) => e.coordinate === coordinate);
+  const vulnByVersion = useMemo(() => new Map((entry?.vulnerableVersions ?? []).map((v) => [v.version, v.vulns.total])), [entry]);
+  const options = useMemo(
+    () =>
+      (versions.data ?? []).map((v) => ({
+        version: v.version,
+        label: [
+          v.version,
+          v.repositories > 0 ? `${v.repositories} repos` : 'no repo yet',
+          vulnByVersion.has(v.version) ? `${vulnByVersion.get(v.version)} vulns` : null,
+          v.recommendedFor > 0 ? `★ Snyk recommends (${v.recommendedFor})` : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+    [versions.data, vulnByVersion],
   );
+  const current = useMemo(() => mostUsed(versions.data ?? []), [versions.data]);
+
+  // Default comparison: what most repositories run against Snyk's two most recommended versions (else the newest in use).
+  const defaultCompare = useMemo(() => {
+    const list = versions.data ?? [];
+    const recs = [...list].filter((v) => v.recommendedFor > 0).sort((a, b) => b.recommendedFor - a.recommendedFor).slice(0, 2).map((v) => v.version);
+    const out = [current, ...recs].filter((v): v is string => !!v);
+    if (out.length < 2 && list[0]) out.push(list[0].version);
+    return [...new Set(out)];
+  }, [versions.data, current]);
+  const compareVersions = compareParam != null ? compareParam.split(',').filter(Boolean) : defaultCompare;
+  const setCompare = (v: string[]) => set({ cmp: v.join(',') || ',' });
+  const toggleCompare = (v: string) => setCompare(compareVersions.includes(v) ? compareVersions.filter((x) => x !== v) : [...compareVersions, v].slice(-6));
+
+  // A jar picked from outside the catalog family keeps the family filter consistent.
+  useEffect(() => {
+    if (entry && family && entry.family !== family) set({ family: entry.family });
+  }, [entry?.coordinate]);
+
+  const pickJar = (c: string | null, v: string | null = null) => set({ jar: c, v, cmp: null, version: null, tab: c ? tab : null });
 
   return (
     <PageLayout
       trail={[{ label: 'Jar search' }]}
       title="Jar search"
-      description="Type a jar and, if you like, a version (1.5.36) or a release line (1.5). See every repository that runs it, whether it forces that version or gets it from Spring Boot or a library, and which Spring and frameworks it uses."
+      description="Pick a framework and a jar - vulnerable jars come first. See what brings a jar in and what it brings in with Snyk vulnerabilities on every node, compare versions (including the jars each one brings in) and see where it runs."
     >
-      <div className={styles.form}>
-        <div className={styles.jarBox}>
-          <TextInput icon={<Search size={15} />} placeholder="Jar name, e.g. logback-core or tomcat-embed-core" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Jar name" />
-          {typed && typed !== coordinate && (suggest.data?.length ?? 0) > 0 && (
-            <ul className={styles.suggest}>
-              {suggest.data!.map((s) => (
-                <li key={s.coordinate}>
-                  <button type="button" onClick={() => choose(s.coordinate)}>
-                    <b>{s.coordinate.split(':')[1]}</b> <small>{s.coordinate.split(':')[0]}</small>
-                    <span>
-                      {s.repositories} repos · {s.versions} versions
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <TextInput placeholder="Version or line (optional): 1.5.36 or 1.5" value={version} onChange={(e) => setVer(e.target.value.trim())} aria-label="Version" />
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={forcedOnly}
-            onChange={(e) => {
-              setForcedOnly(e.target.checked);
-              const next = new URLSearchParams(params);
-              if (e.target.checked) next.set('forced', 'true');
-              else next.delete('forced');
-              setParams(next, { replace: true });
-            }}
-          />
-          Only where the version is forced
-        </label>
-        {inventory.data && (
-          <small className={styles.muted}>
-            {inventory.data.done} of {inventory.data.repositories} repositories resolved (mvn dependency:tree)
-          </small>
-        )}
-      </div>
-
-      {coordinate && versions.data && versions.data.length > 0 && (
-        <div className={styles.versions}>
-          <span>Versions of {coordinate.split(':')[1]} in the portfolio:</span>
-          {versions.data.filter((v) => v.repositories > 0).slice(0, 30).map((v) => (
-            <button key={v.version} type="button" className={clsx(styles.vChip, version === v.version && styles.vOn)} onClick={() => setVer(version === v.version ? '' : v.version)}>
-              {v.version} <small>{v.repositories}</small>
-            </button>
-          ))}
-        </div>
+      {catalog.isLoading || !catalog.data ? (
+        <Skeleton height={60} />
+      ) : (
+        <JarPicker
+          catalog={catalog.data}
+          family={family}
+          onFamily={(f) => set({ family: f, jar: entry && f && entry.family !== f ? null : coordinate })}
+          value={coordinate}
+          onChange={(c) => pickJar(c)}
+          vulnerableOnly={vulnerableOnly}
+          onVulnerableOnly={(v) => set({ all: v ? null : 'true' })}
+        />
+      )}
+      {inventory.data && (
+        <p className={styles.muted}>
+          {inventory.data.done} of {inventory.data.repositories} repositories have a resolved dependency tree (mvn dependency:tree); vulnerabilities come from the latest Snyk report of each
+          repository.
+        </p>
       )}
 
-      {coordinate && versions.data && versions.data.length > 0 && <SnykVersionTable coordinate={coordinate} versions={versions.data.filter((v, i) => i < 60 || v.recommendedFor > 0)} />}
-
       {!coordinate ? (
-        <p className={styles.muted}>Start typing a jar name and pick it from the list.</p>
-      ) : hits.isLoading ? (
-        <Skeleton height={300} />
+        catalog.data && <VulnerableJarsTable catalog={catalog.data} family={family} onPick={(c) => pickJar(c)} />
       ) : (
         <>
-          <p className={styles.summary}>
-            <b>{repos}</b> repositories run <b>{coordinate.split(':')[1]}</b>
-            {version ? ` ${version}${version.split('.').length <= 2 ? '.x' : ''}` : ''} · <b>{forced}</b> of them force it
-            {version && version.split('.').length > 2 ? ' · exact matches first, then the same a.b line' : ''}
-          </p>
-          <div className={styles.scroll}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  {th('slug', 'Repository')}
-                  {th('version', 'Version')}
-                  {th('how', 'How it gets this version')}
-                  {th('boot', 'Spring Boot')}
-                  {th('spring', 'Spring Framework')}
-                  <th>Other frameworks</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((h) => (
-                  <tr key={`${h.projectId}-${h.version}`}>
-                    <td>
-                      <Link to={`/projects/${h.projectId}`} className={styles.name}>
-                        {h.slug}
-                      </Link>
-                    </td>
-                    <td>
-                      <b>{h.version}</b> {version && h.match !== 'EXACT' && <small className={styles.muted}>same line</small>}
-                    </td>
-                    <td>
-                      <Badge tone={HOW[h.how].tone} title={HOW[h.how].hint}>
-                        {HOW[h.how].label}
-                      </Badge>
-                      {h.how === 'FORCED' && h.expected && <small className={styles.muted}> {h.expectedFrom} gives {h.expected}</small>}
-                      {h.parent && h.how !== 'FORCED' && <small className={styles.muted}> via {h.parent.split(':')[1]} {h.parentVersion}</small>}
-                    </td>
-                    <td>{h.bootVersion ?? <span className={styles.muted}>—</span>}</td>
-                    <td>{h.springVersion ?? <span className={styles.muted}>—</span>}</td>
-                    <td className={styles.fw}>
-                      {h.frameworks
-                        .filter((f) => f.name !== 'Spring Boot' && f.name !== 'Spring Framework')
-                        .map((f) => (
-                          <span key={f.name}>
-                            {f.name} <small>{f.version}</small>
-                          </span>
-                        ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {rows.length === 0 && <p className={styles.empty}>No repository runs this jar{version ? ' on this version or line' : ''}{forcedOnly ? ' as a forced version' : ''}.</p>}
+          <div className={styles.jarCard}>
+            <div>
+              <h2>
+                {artifact(coordinate)} <small>{coordinate.split(':')[0]}</small>
+              </h2>
+              {catalog.isLoading ? (
+                <p>Loading…</p>
+              ) : entry ? (
+                <p>
+                  {entry.family} · runs in {entry.repositories} repositories ({entry.directRepositories > 0 ? `declared directly in ${entry.directRepositories}` : 'always transitive'}) ·{' '}
+                  {entry.versions} versions
+                </p>
+              ) : (
+                <p>Not in any resolved dependency tree or Snyk report.</p>
+              )}
+            </div>
+            {entry && (
+              <div className={styles.cardStats}>
+                <div>
+                  <span>Open vulnerabilities (all versions in use)</span>
+                  {entry.vulns.total > 0 ? <VulnCount v={entry.vulns} /> : <b className={styles.ok}>none</b>}
+                  {entry.vulnerableRepositories > 0 && <small>in {entry.vulnerableRepositories} repositories</small>}
+                </div>
+                {entry.brings.total > 0 && (
+                  <div>
+                    <span>Brought in through it</span>
+                    <VulnCount v={entry.brings} />
+                    <small>in {entry.bringsJars} jars</small>
+                  </div>
+                )}
+                {entry.recommended.length > 0 && (
+                  <div>
+                    <span>Snyk recommends</span>
+                    <span className={styles.recs}>
+                      {entry.recommended.slice(0, 4).map((r) => (
+                        <span key={r.via + r.toVersion} title={`In ${r.repositories} repositories`}>
+                          {r.via === coordinate ? 'upgrade' : `upgrade ${artifact(r.via)}`} to <b>{r.toVersion}</b> <small>({r.repositories})</small>
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <Tabs<Tab>
+            items={[
+              { key: 'tree', label: 'Dependency tree', icon: <ListTree size={14} /> },
+              { key: 'compare', label: 'Compare versions', icon: <GitCompareArrows size={14} /> },
+              { key: 'repos', label: 'Repositories', icon: <Server size={14} />, count: entry?.repositories },
+              { key: 'snyk', label: 'Snyk per version', icon: <ShieldAlert size={14} /> },
+            ]}
+            active={tab}
+            onChange={(t) => set({ tab: t === 'tree' ? null : t })}
+          />
+          <div className={styles.tabBody}>
+            {tab === 'tree' && (
+              <DependencyTreeView
+                coordinate={coordinate}
+                version={treeVersion}
+                versions={options}
+                onVersion={(v) => set({ v })}
+                onPickJar={(c, v) => (c === coordinate ? set({ v }) : pickJar(c, v))}
+              />
+            )}
+            {tab === 'compare' && (
+              <div className={styles.stack}>
+                {landscape.isLoading ? (
+                  <Skeleton height={300} />
+                ) : (
+                  landscape.data && landscape.data.length > 0 && <VersionLandscapeChart coordinate={coordinate} points={landscape.data} selected={compareVersions} onToggle={toggleCompare} />
+                )}
+                {versions.isLoading ? <Skeleton height={200} /> : <VersionCompare coordinate={coordinate} selected={compareVersions} onChange={setCompare} options={options} current={current} />}
+              </div>
+            )}
+            {tab === 'repos' && (
+              <JarRepositoriesTable
+                coordinate={coordinate}
+                versions={versions.data ?? []}
+                version={params.get('version') ?? ''}
+                onVersion={(v) => set({ version: v })}
+                forcedOnly={params.get('forced') === 'true'}
+                onForcedOnly={(v) => set({ forced: v ? 'true' : null })}
+              />
+            )}
+            {tab === 'snyk' && versions.data && versions.data.length > 0 && (
+              <SnykVersionTable coordinate={coordinate} versions={versions.data.filter((v, i) => i < 60 || v.recommendedFor > 0)} />
+            )}
           </div>
         </>
       )}

@@ -88,6 +88,30 @@ public class SnykVersionVulnsService {
         return stored(coordinate, versions);
     }
 
+    /** Fetches the given jar versions (any jars, up to 60) that are not stored yet. Returns how many were fetched. */
+    public int fetchMissing(List<JarSearchService.JarRef> jars) {
+        int done = 0;
+        for (JarSearchService.JarRef j : jars.stream().filter(j -> j.toVersion() != null && !j.toVersion().isBlank()).distinct().toList()) {
+            if (done >= MAX_VERSIONS) {
+                break;
+            }
+            boolean stored = !jdbc.sql("SELECT 1 FROM snyk_version_vulns WHERE coordinate = ? AND version = ? AND status <> 'FAILED'")
+                    .params(j.packageName(), j.toVersion()).query(Integer.class).list().isEmpty();
+            if (stored) {
+                continue;
+            }
+            fetch(j.packageName(), j.toVersion());
+            done++;
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return done;
+    }
+
     private void fetch(String coordinate, String version) {
         String status;
         List<Vuln> vulns = List.of();

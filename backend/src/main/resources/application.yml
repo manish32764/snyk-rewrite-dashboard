@@ -39,6 +39,10 @@ server:
   port: ${PORT:8080}
   error:
     include-message: always
+  compression:
+    enabled: true # large JSON (jar catalog, dependency trees) shrinks ~15x
+    mime-types: application/json
+    min-response-size: 8KB
 
 management:
   endpoints:

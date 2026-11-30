@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { decisionsApi, importApi, inventoryApi, jarApi, similarityApi, snykVersionsApi, usageApi, type Outcome, type StepRef } from '@/api/decisions';
+import { decisionsApi, explorerApi, importApi, inventoryApi, jarApi, similarityApi, snykVersionsApi, usageApi, type Outcome, type StepRef } from '@/api/decisions';
 import type { Scenario, UpgradeScenarios } from '@/api/types';
 import { keys } from './queries';
 
@@ -124,6 +124,40 @@ export const useForcedElsewhere = (id: number, springBoot: string | null, jars: 
     staleTime: 10 * 60_000,
     placeholderData: keepPreviousData,
   });
+
+export const useJarCatalog = () => useQuery({ queryKey: ['jar-catalog'], queryFn: explorerApi.catalog, staleTime: 5 * 60_000 });
+
+export const useJarTree = (coordinate: string | null, version: string | null) =>
+  useQuery({
+    queryKey: ['jar-tree', coordinate, version],
+    queryFn: () => explorerApi.tree(coordinate!, version),
+    enabled: !!coordinate,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+export const useJarLandscape = (coordinate: string | null) =>
+  useQuery({ queryKey: ['jar-landscape', coordinate], queryFn: () => explorerApi.landscape(coordinate!), enabled: !!coordinate, staleTime: 5 * 60_000 });
+
+export const useJarCompare = (coordinate: string | null, versions: string[]) =>
+  useQuery({
+    queryKey: ['jar-compare', coordinate, versions],
+    queryFn: () => explorerApi.compare(coordinate!, versions),
+    enabled: !!coordinate && versions.length > 0,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+/** Fetches unknown jar versions from Snyk's database, then reloads everything that shows vulnerabilities. */
+export const useFetchMissingSnyk = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: explorerApi.fetchMissing,
+    onSuccess: () => {
+      for (const k of ['jar-tree', 'jar-landscape', 'jar-compare', 'snyk-versions']) void qc.invalidateQueries({ queryKey: [k] });
+    },
+  });
+};
 
 export const useJarSuggest = (q: string) =>
   useQuery({ queryKey: ['jar-suggest', q], queryFn: () => jarApi.suggest(q), enabled: q.trim().length >= 2, staleTime: 5 * 60_000 });

@@ -308,6 +308,8 @@ public class JarSearchService {
                               JOIN latest l ON l.id = r.snapshot_id
                               JOIN software_package p ON p.id = r.package_id
                              WHERE p.namespace || ':' || p.name = :c AND r.target_version IS NOT NULL AND r.target_version <> ''
+                               -- for a transitive jar the target is a version of the direct jar that brings it in, not of this jar
+                               AND coalesce(nullif(split_part(r.introduced_through, '@', 1), ''), :c) = :c
                              GROUP BY r.target_version)
                         SELECT coalesce(u.version, r.version), coalesce(u.repos, 0), coalesce(r.repos, 0)
                           FROM used u FULL JOIN rec r ON r.version = u.version
