@@ -41,7 +41,7 @@ server:
     include-message: always
   compression:
     enabled: true # large JSON (jar catalog, dependency trees) shrinks ~15x
-    mime-types: application/json
+    mime-types: application/json,text/html,text/css,text/javascript,application/javascript
     min-response-size: 8KB
 
 management:
