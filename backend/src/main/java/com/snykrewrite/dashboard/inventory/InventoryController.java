@@ -107,6 +107,14 @@ class InventoryController {
         return explorer.rollupDetail(family, coordinate, version);
     }
 
+    /** One version's roll-up as a tree with every subtotal computed: root jars -> brought-in families -> jars. */
+    @GetMapping("/jars/rollup/breakdown")
+    JarExplorerService.BreakdownNode rollupBreakdown(@RequestParam(required = false) String family,
+                                                     @RequestParam(required = false) String coordinate,
+                                                     @RequestParam String version) {
+        return explorer.rollupBreakdown(family, coordinate, version);
+    }
+
     record CompareRequest(@NotNull String coordinate, @NotNull @Size(min = 1, max = 6) List<String> versions) {
     }
 

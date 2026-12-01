@@ -1,51 +1,68 @@
 import clsx from 'clsx';
 import { ChevronDown, Layers, Package, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CatalogEntry } from '@/api/decisions';
-import { VulnCount } from '../molecules/VulnCount';
+import { NO_VULNS, type CatalogEntry, type Vulns } from '@/api/decisions';
+import { SeverityKey } from '../molecules/SeverityStrip';
+import { VulnCount, vulnScore } from '../molecules/VulnCount';
 import styles from './JarPicker.module.css';
 
-const LIMIT = 250;
+const JAR_LIMIT = 200;
 
 export interface FamilySummary {
   name: string;
   jars: number;
   vulnerable: number;
+  /** Sum of the open vulnerabilities of the family's jars (all versions in use). */
+  vulns: Vulns;
 }
 
-/** Families with how many jars and vulnerable jars each has; vulnerable families first. */
+const add = (a: Vulns, b: Vulns): Vulns => ({
+  source: 'REPORT',
+  critical: a.critical + b.critical,
+  high: a.high + b.high,
+  medium: a.medium + b.medium,
+  low: a.low + b.low,
+  total: a.total + b.total,
+});
+
+/** Families with their jars, vulnerable jars and summed vulnerabilities; most vulnerable first, "Other" last. */
 export function familiesOf(catalog: CatalogEntry[]): FamilySummary[] {
   const m = new Map<string, FamilySummary>();
   for (const e of catalog) {
-    const f = m.get(e.family) ?? { name: e.family, jars: 0, vulnerable: 0 };
+    const f = m.get(e.family) ?? { name: e.family, jars: 0, vulnerable: 0, vulns: NO_VULNS };
     f.jars++;
     if (e.vulns.total > 0) f.vulnerable++;
+    f.vulns = add(f.vulns, e.vulns);
     m.set(e.family, f);
   }
-  return [...m.values()].sort((a, b) => (a.name === 'Other' ? 1 : b.name === 'Other' ? -1 : b.vulnerable - a.vulnerable || a.name.localeCompare(b.name)));
+  return [...m.values()].sort((a, b) => (a.name === 'Other' ? 1 : b.name === 'Other' ? -1 : vulnScore(b.vulns) - vulnScore(a.vulns) || a.name.localeCompare(b.name)));
 }
 
 const artifact = (c: string) => c.split(':')[1] ?? c;
 const group = (c: string) => c.split(':')[0];
 
+type Item = { kind: 'family'; f: FamilySummary } | { kind: 'jar'; e: CatalogEntry };
+
 /**
- * Two dropdowns: the framework (a family of jars such as Spring Boot, Jackson or Netty) narrows the jar dropdown.
- * The jar dropdown is searchable, lists vulnerable jars first and shows each one's Snyk count and what it brings in.
+ * One searchable dropdown for both frameworks (composite families of jars, tinted) and single jars.
+ * Every row shows its C / H / M / L counts.
  */
 export function JarPicker({
   catalog,
   family,
+  jar,
   onFamily,
-  value,
-  onChange,
+  onJar,
+  onClear,
   vulnerableOnly,
   onVulnerableOnly,
 }: {
   catalog: CatalogEntry[];
   family: string;
-  onFamily: (f: string) => void;
-  value: string | null;
-  onChange: (coordinate: string | null) => void;
+  jar: string | null;
+  onFamily: (name: string) => void;
+  onJar: (coordinate: string) => void;
+  onClear: () => void;
   vulnerableOnly: boolean;
   onVulnerableOnly: (v: boolean) => void;
 }) {
@@ -56,22 +73,18 @@ export function JarPicker({
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const selected = catalog.find((e) => e.coordinate === value);
 
-  const matches = useMemo(() => {
+  const { items, famCount, jarCount } = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const list = catalog.filter(
+    const fams = families.filter((f) => f.name !== 'Other' && (!vulnerableOnly || f.vulns.total > 0) && (!needle || f.name.toLowerCase().includes(needle)));
+    const jars = catalog.filter(
       (e) =>
-        (!family || e.family === family) &&
         (!vulnerableOnly || e.vulns.total > 0 || e.brings.total > 0) &&
-        (!needle || e.coordinate.toLowerCase().includes(needle)),
+        (!needle || e.coordinate.toLowerCase().includes(needle) || e.family.toLowerCase().includes(needle)),
     );
-    if (family) return list;
-    // Grouped by framework (most vulnerable framework first); inside a group the catalog's order: most vulnerable first.
-    const order = new Map(families.map((f, i) => [f.name, i]));
-    return [...list].sort((a, b) => (order.get(a.family) ?? 999) - (order.get(b.family) ?? 999));
-  }, [catalog, families, family, vulnerableOnly, q]);
-  const shown = matches.slice(0, LIMIT);
+    const list: Item[] = [...fams.map((f): Item => ({ kind: 'family', f })), ...jars.slice(0, JAR_LIMIT).map((e): Item => ({ kind: 'jar', e }))];
+    return { items: list, famCount: fams.length, jarCount: jars.length };
+  }, [catalog, families, vulnerableOnly, q]);
 
   useEffect(() => {
     if (!open) return;
@@ -80,129 +93,145 @@ export function JarPicker({
     inputRef.current?.focus();
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
-  useEffect(() => setActive(0), [q, family, vulnerableOnly]);
+  useEffect(() => setActive(0), [q, vulnerableOnly]);
   useEffect(() => {
     listRef.current?.querySelector(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
-  const pick = (c: string) => {
-    onChange(c);
+  const choose = (it: Item) => {
+    if (it.kind === 'family') onFamily(it.f.name);
+    else onJar(it.e.coordinate);
     setOpen(false);
     setQ('');
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive((a) => Math.min(shown.length - 1, a + 1));
+      setActive((a) => Math.min(items.length - 1, a + 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((a) => Math.max(0, a - 1));
-    } else if (e.key === 'Enter' && shown[active]) {
+    } else if (e.key === 'Enter' && items[active]) {
       e.preventDefault();
-      pick(shown[active].coordinate);
+      choose(items[active]);
     } else if (e.key === 'Escape') {
       setOpen(false);
     }
   };
 
+  const header = (label: string) => (
+    <div className={styles.groupHead}>
+      <span>{label}</span>
+      <SeverityKey size="sm" />
+    </div>
+  );
+
   return (
-    <div className={styles.bar}>
-      <label className={styles.field}>
-        <span className={styles.label}>
-          <Layers size={13} /> Framework / family
-        </span>
-        <select className={styles.select} value={family} onChange={(e) => onFamily(e.target.value)}>
-          <option value="">All frameworks and libraries ({catalog.length} jars)</option>
-          {families.map((f) => (
-            <option key={f.name} value={f.name}>
-              {f.name} · {f.vulnerable > 0 ? `${f.vulnerable} vulnerable of ${f.jars}` : `${f.jars} jars`}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <div className={styles.field} ref={boxRef}>
-        <span className={styles.label}>
-          <Package size={13} /> Jar
-        </span>
-        <button type="button" className={clsx(styles.trigger, open && styles.triggerOpen)} onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}>
-          {selected ? (
-            <span className={styles.sel}>
-              <b>{artifact(selected.coordinate)}</b> <small>{group(selected.coordinate)}</small>
+    <div className={styles.field} ref={boxRef}>
+      <button type="button" className={clsx(styles.trigger, open && styles.triggerOpen)} onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}>
+        {jar ? (
+          <span className={styles.sel}>
+            <Package size={15} className={styles.jarIcon} />
+            <b>{artifact(jar)}</b> <small>{group(jar)}</small>
+          </span>
+        ) : family ? (
+          <span className={styles.sel}>
+            <span className={styles.famTag}>
+              <Layers size={12} /> Family
             </span>
-          ) : value ? (
-            <span className={styles.sel}>
-              <b>{artifact(value)}</b> <small>{group(value)}</small>
-            </span>
-          ) : (
-            <span className={styles.placeholder}>Pick a jar ({matches.length}{vulnerableOnly ? ' vulnerable' : ''})</span>
-          )}
-          {value && (
-            <span
-              role="button"
-              tabIndex={0}
-              className={styles.clear}
-              title="Clear"
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange(null);
-              }}
-            >
-              <X size={13} />
-            </span>
-          )}
-          <ChevronDown size={14} className={styles.caret} />
-        </button>
-        {open && (
-          <div className={styles.pop}>
-            <div className={styles.search}>
-              <Search size={14} />
-              <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder="Type to filter, e.g. jackson-databind, tomcat, netty" aria-label="Filter jars" />
-            </div>
-            <ul className={styles.list} role="listbox" ref={listRef}>
-              {shown.map((e, i) => {
-                const header = i === 0 || shown[i - 1]?.family !== e.family ? e.family : null;
-                return (
-                  <li key={e.coordinate}>
-                    {header && !family && <div className={styles.groupHead}>{header}</div>}
-                    <button
-                      type="button"
-                      data-i={i}
-                      role="option"
-                      aria-selected={e.coordinate === value}
-                      className={clsx(styles.opt, i === active && styles.optActive, e.coordinate === value && styles.optSel)}
-                      onMouseEnter={() => setActive(i)}
-                      onClick={() => pick(e.coordinate)}
-                    >
-                      <span className={styles.name}>
-                        <b>{artifact(e.coordinate)}</b>
-                        <small>
-                          {group(e.coordinate)} · {e.repositories} repos · {e.directRepositories > 0 ? `direct in ${e.directRepositories}` : 'transitive only'}
-                        </small>
-                      </span>
-                      <span className={styles.meta}>
-                        {e.vulns.total > 0 ? <VulnCount v={e.vulns} compact /> : <span className={styles.ok}>no open vulns</span>}
-                        {e.brings.total > 0 && (
-                          <small className={styles.brings} title={`Brings in ${e.bringsJars} vulnerable jars (Snyk: introduced through this jar)`}>
-                            brings {e.brings.total} via {e.bringsJars} jars
-                          </small>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-              {matches.length > LIMIT && <li className={styles.more}>{matches.length - LIMIT} more - type to narrow down</li>}
-              {matches.length === 0 && <li className={styles.more}>No jar matches{vulnerableOnly ? ' (only vulnerable jars are listed)' : ''}.</li>}
-            </ul>
-          </div>
+            <b>{family}</b>
+          </span>
+        ) : (
+          <span className={styles.placeholder}>
+            <Search size={14} /> Pick a framework family or a jar
+          </span>
         )}
-      </div>
-
-      <label className={styles.check}>
-        <input type="checkbox" checked={vulnerableOnly} onChange={(e) => onVulnerableOnly(e.target.checked)} />
-        Only vulnerable jars (or jars that bring vulnerable ones)
-      </label>
+        {(jar || family) && (
+          <span
+            role="button"
+            tabIndex={0}
+            className={styles.clear}
+            title="Clear"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+            }}
+          >
+            <X size={14} />
+          </span>
+        )}
+        <ChevronDown size={15} className={styles.caret} />
+      </button>
+      {open && (
+        <div className={styles.pop}>
+          <div className={styles.search}>
+            <Search size={14} />
+            <input
+              ref={inputRef}
+              className={styles.input}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={onKey}
+              placeholder="Search, e.g. Spring Boot, jackson-databind, netty"
+              aria-label="Search families and jars"
+            />
+            <label className={styles.check}>
+              <input type="checkbox" checked={vulnerableOnly} onChange={(e) => onVulnerableOnly(e.target.checked)} /> Vulnerable only
+            </label>
+          </div>
+          <ul className={styles.list} role="listbox" ref={listRef}>
+            {items.map((it, i) => {
+              const head =
+                i === 0 && it.kind === 'family'
+                  ? header(`Families (${famCount})`)
+                  : it.kind === 'jar' && (i === 0 || items[i - 1]?.kind === 'family')
+                    ? header(`Jars (${jarCount})`)
+                    : null;
+              const selected = it.kind === 'family' ? !jar && family === it.f.name : jar === it.e.coordinate;
+              return (
+                <li key={it.kind === 'family' ? `f:${it.f.name}` : it.e.coordinate}>
+                  {head}
+                  <button
+                    type="button"
+                    data-i={i}
+                    role="option"
+                    aria-selected={selected}
+                    className={clsx(styles.opt, it.kind === 'family' && styles.optFamily, i === active && styles.optActive, selected && styles.optSel)}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => choose(it)}
+                  >
+                    {it.kind === 'family' ? (
+                      <>
+                        <Layers size={15} className={styles.famIcon} />
+                        <span className={styles.name}>
+                          <b>{it.f.name}</b>
+                          <small>
+                            {it.f.jars} jars{it.f.vulnerable > 0 ? ` · ${it.f.vulnerable} vulnerable` : ''}
+                          </small>
+                        </span>
+                        <VulnCount v={it.f.vulns} compact />
+                      </>
+                    ) : (
+                      <>
+                        <Package size={15} className={styles.jarIcon} />
+                        <span className={styles.name}>
+                          <b>{artifact(it.e.coordinate)}</b>
+                          <small>
+                            {group(it.e.coordinate)} · {it.e.family}
+                          </small>
+                        </span>
+                        <VulnCount v={it.e.vulns} compact />
+                      </>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+            {jarCount > JAR_LIMIT && <li className={styles.more}>{jarCount - JAR_LIMIT} more jars - type to narrow down</li>}
+            {items.length === 0 && <li className={styles.more}>Nothing matches{vulnerableOnly ? ' (vulnerable only)' : ''}.</li>}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

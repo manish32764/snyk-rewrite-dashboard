@@ -747,6 +747,100 @@ public class JarExplorerService {
         return out;
     }
 
+    /**
+     * A node of a version's breakdown. {@code vulns} is always the node's full subtotal (itself plus everything below),
+     * so the numbers on screen add up without any arithmetic in the browser; {@code own} is the jar's own share.
+     */
+    public record BreakdownNode(String kind, String name, String coordinate, String version, int repositories,
+                                Vulns vulns, Vulns own, List<BreakdownNode> children, List<Advisory> advisories) {
+    }
+
+    /**
+     * One version's roll-up as a tree: version -> root jars (the family's jars, or the jar itself) -> what each brings
+     * in, grouped by family -> jar versions with their advisories. Every brought-in jar version sits under exactly one
+     * root (the shortest path), so the children always add up to the parent and the root equals the roll-up total.
+     * Clean branches are left out; jars Snyk knows nothing about count as zero.
+     */
+    public BreakdownNode rollupBreakdown(String family, String coordinate, String version) {
+        Model m = model();
+        Set<String> rootCoords = rootCoordinates(m, family, coordinate);
+        Closure cl = closure(m, rootCoords, version);
+        Map<String, List<SnykVersionVulnsService.Vuln>> dbFull = storedDbVulns(cl.via().keySet());
+        Map<String, List<String>> db = new HashMap<>();
+        dbFull.forEach((k, l) -> db.put(k, l.stream().map(SnykVersionVulnsService.Vuln::severity).toList()));
+
+        // brought-in, vulnerable jar versions per root coordinate
+        Map<String, List<BreakdownNode>> brought = new HashMap<>();
+        Map<String, Vulns> rootOwn = new HashMap<>();
+        cl.via().forEach((k, via) -> {
+            Vulns x = vulnsOf(m, k, db);
+            if (x.source() == Source.UNKNOWN) {
+                x = Vulns.NONE;
+            }
+            if (cl.roots().contains(k)) {
+                rootOwn.put(coordOf(k), x);
+                return;
+            }
+            if (!x.vulnerable()) {
+                return;
+            }
+            List<Advisory> adv = advisoriesOf(m, k, x, dbFull);
+            brought.computeIfAbsent(via, x2 -> new ArrayList<>())
+                    .add(new BreakdownNode("JAR", artifactOf(coordOf(k)), coordOf(k), versionOf(k), size(m.usedIn(), k), x, x, List.of(), adv));
+        });
+
+        List<BreakdownNode> roots = new ArrayList<>();
+        for (String r : cl.roots()) {
+            String rc = coordOf(r);
+            Vulns own = rootOwn.getOrDefault(rc, Vulns.NONE);
+            List<BreakdownNode> groups = groupByFamily(brought.getOrDefault(rc, List.of()));
+            Vulns sub = own.plus(Vulns.sum(groups.stream().map(BreakdownNode::vulns).toList()));
+            if (!sub.vulnerable()) {
+                continue;
+            }
+            roots.add(new BreakdownNode("JAR", artifactOf(rc), rc, version, size(m.usedIn(), r), sub, own, groups,
+                    own.vulnerable() ? advisoriesOf(m, r, vulnsOf(m, r, db), dbFull) : List.of()));
+        }
+        sortNodes(roots);
+        Vulns total = Vulns.sum(roots.stream().map(BreakdownNode::vulns).toList());
+        String title = coordinate != null && !coordinate.isBlank() ? artifactOf(coordinate) : family;
+        return new BreakdownNode("VERSION", title, coordinate, version, 0, total, Vulns.NONE, roots, List.of());
+    }
+
+    /** Jars of one family become a FAMILY node (with the family's subtotal) when there are two or more of them. */
+    private static List<BreakdownNode> groupByFamily(List<BreakdownNode> jars) {
+        Map<String, List<BreakdownNode>> byFamily = new LinkedHashMap<>();
+        jars.forEach(j -> byFamily.computeIfAbsent(family(j.coordinate()), f -> new ArrayList<>()).add(j));
+        List<BreakdownNode> out = new ArrayList<>();
+        byFamily.forEach((f, list) -> {
+            sortNodes(list);
+            if (list.size() == 1 || f.equals("Other")) {
+                out.addAll(list);
+            } else {
+                Vulns sub = Vulns.sum(list.stream().map(BreakdownNode::vulns).toList());
+                out.add(new BreakdownNode("FAMILY", f, null, null, 0, sub, Vulns.NONE, list, List.of()));
+            }
+        });
+        sortNodes(out);
+        return out;
+    }
+
+    private List<Advisory> advisoriesOf(Model m, String key, Vulns x, Map<String, List<SnykVersionVulnsService.Vuln>> dbFull) {
+        return x.source() == Source.SNYK_DB
+                ? dbFull.getOrDefault(key, List.of()).stream().map(d -> new Advisory(d.id(), d.severity(), d.title()))
+                        .sorted(Comparator.comparingInt((Advisory a) -> rank(a.severity())).thenComparing(Advisory::title)).toList()
+                : advisories(m, key);
+    }
+
+    private static void sortNodes(List<BreakdownNode> list) {
+        list.sort(Comparator.comparingInt((BreakdownNode n) -> -score(n.vulns())).thenComparing(BreakdownNode::name));
+    }
+
+    private static String artifactOf(String coordinate) {
+        int i = coordinate.indexOf(':');
+        return i < 0 ? coordinate : coordinate.substring(i + 1);
+    }
+
     // ------------------------------------------------------------------------------------------- families
 
     private static final List<String[]> FAMILIES = List.of(

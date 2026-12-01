@@ -39,3 +39,4 @@
 .tabBody { margin-top: 12px; }
 .stack { display: grid; gap: 14px; }
 .stack > * { min-width: 0; }
+.famTag { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: var(--family-bg); color: var(--family); font-size: var(--fs-xs); font-weight: 650; vertical-align: middle; }

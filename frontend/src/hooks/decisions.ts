@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { decisionsApi, explorerApi, importApi, inventoryApi, jarApi, rollupApi, similarityApi, snykVersionsApi, usageApi, type Outcome, type RollupScope, type StepRef } from '@/api/decisions';
 import type { Scenario, UpgradeScenarios } from '@/api/types';
 import { keys } from './queries';
@@ -130,6 +130,12 @@ export const useRollup = (scope: RollupScope | null) =>
 
 export const useRollupDetail = (scope: RollupScope | null, version: string | null) =>
   useQuery({ queryKey: ['jar-rollup-detail', scope, version], queryFn: () => rollupApi.detail(scope!, version!), enabled: !!scope && !!version, staleTime: 5 * 60_000 });
+
+/** The breakdown tree of each of these versions (one request per version, cached). */
+export const useRollupBreakdowns = (scope: RollupScope, versions: string[]) =>
+  useQueries({
+    queries: versions.map((v) => ({ queryKey: ['jar-rollup-breakdown', scope, v], queryFn: () => rollupApi.breakdown(scope, v), staleTime: 5 * 60_000 })),
+  });
 
 export const useJarCatalog = () => useQuery({ queryKey: ['jar-catalog'], queryFn: explorerApi.catalog, staleTime: 5 * 60_000 });
 

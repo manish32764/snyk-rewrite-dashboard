@@ -534,11 +534,26 @@ export interface RollupJar {
   advisories: JarAdvisory[];
 }
 
+/** A node of one version's breakdown; `vulns` is always the subtotal of the node and everything below it. */
+export interface BreakdownNode {
+  kind: 'VERSION' | 'JAR' | 'FAMILY';
+  name: string;
+  coordinate: string | null;
+  version: string | null;
+  repositories: number;
+  vulns: Vulns;
+  /** A jar's own share of `vulns`. */
+  own: Vulns;
+  children: BreakdownNode[];
+  advisories: JarAdvisory[];
+}
+
 export type RollupScope = { family: string } | { coordinate: string };
 const scopeQuery = (s: RollupScope) => ('family' in s ? `family=${encodeURIComponent(s.family)}` : `coordinate=${encodeURIComponent(s.coordinate)}`);
 
 export const rollupApi = {
   versions: (s: RollupScope) => http.get<RollupVersion[]>(`/jars/rollup?${scopeQuery(s)}`),
+  breakdown: (s: RollupScope, version: string) => http.get<BreakdownNode>(`/jars/rollup/breakdown?${scopeQuery(s)}&version=${encodeURIComponent(version)}`),
   detail: (s: RollupScope, version: string) => http.get<RollupJar[]>(`/jars/rollup/detail?${scopeQuery(s)}&version=${encodeURIComponent(version)}`),
 };
 

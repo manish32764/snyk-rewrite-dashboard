@@ -1,12 +1,12 @@
-import clsx from 'clsx';
 import type { Vulns } from '@/api/decisions';
+import { SeverityStrip } from './SeverityStrip';
 import styles from './VulnCount.module.css';
 
 const SEV = [
-  { key: 'critical', short: 'C', label: 'critical' },
-  { key: 'high', short: 'H', label: 'high' },
-  { key: 'medium', short: 'M', label: 'medium' },
-  { key: 'low', short: 'L', label: 'low' },
+  { key: 'critical', label: 'critical' },
+  { key: 'high', label: 'high' },
+  { key: 'medium', label: 'medium' },
+  { key: 'low', label: 'low' },
 ] as const;
 
 const SOURCE_HINT: Record<Vulns['source'], string> = {
@@ -16,8 +16,8 @@ const SOURCE_HINT: Record<Vulns['source'], string> = {
   UNKNOWN: 'No repository scanned by Snyk runs this version, and it was not fetched from Snyk yet',
 };
 
-/** "2 C  5 H  1 M  8" - only the severities present; "clean" or "unknown" otherwise. Colour always sits next to a letter and a number. */
-export function VulnCount({ v, compact = false, showSource = false }: { v: Vulns | null | undefined; compact?: boolean; showSource?: boolean }) {
+/** Snyk counts as the app-wide C / H / M / L strip; "unknown" when nothing is known. `compact` = the small strip. */
+export function VulnCount({ v, compact = false, showSource = false, withTotal = true }: { v: Vulns | null | undefined; compact?: boolean; showSource?: boolean; withTotal?: boolean }) {
   if (!v || v.source === 'UNKNOWN') {
     return (
       <span className={styles.unknown} title={SOURCE_HINT.UNKNOWN}>
@@ -25,22 +25,10 @@ export function VulnCount({ v, compact = false, showSource = false }: { v: Vulns
       </span>
     );
   }
-  if (v.total === 0) {
-    return (
-      <span className={styles.clean} title={SOURCE_HINT[v.source]}>
-        {compact ? '0' : 'none'}
-        {showSource && v.source === 'SNYK_DB' && <small className={styles.src}>Snyk DB</small>}
-      </span>
-    );
-  }
+  const title = `${v.total === 0 ? 'No open vulnerability' : SEV.filter((s) => v[s.key] > 0).map((s) => `${v[s.key]} ${s.label}`).join(', ')} - ${SOURCE_HINT[v.source]}`;
   return (
-    <span className={styles.counts} title={`${SEV.filter((s) => v[s.key] > 0).map((s) => `${v[s.key]} ${s.label}`).join(', ')} - ${SOURCE_HINT[v.source]}`}>
-      {SEV.filter((s) => v[s.key] > 0).map((s) => (
-        <span key={s.key} className={clsx(styles.chip, styles[s.key])}>
-          {v[s.key]} {s.short}
-        </span>
-      ))}
-      {!compact && <b className={styles.total}>{v.total}</b>}
+    <span className={styles.counts}>
+      <SeverityStrip counts={v} size={compact ? 'sm' : 'md'} title={title} withTotal={withTotal} />
       {showSource && v.source === 'SNYK_DB' && <small className={styles.src}>Snyk DB</small>}
     </span>
   );

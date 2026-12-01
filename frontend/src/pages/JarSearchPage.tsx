@@ -1,5 +1,5 @@
 import { GitCompareArrows, ListTree, Server, ShieldAlert, Sigma } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { JarVersion } from '@/api/decisions';
 import { Skeleton } from '@/components/atoms/Skeleton';
@@ -7,14 +7,14 @@ import { Tabs } from '@/components/molecules/Tabs';
 import { VulnCount } from '@/components/molecules/VulnCount';
 import { DependencyTreeView, type TreeLayout } from '@/components/organisms/DependencyTreeView';
 import { VersionRollupTable } from '@/components/organisms/VersionRollupTable';
-import { JarPicker } from '@/components/organisms/JarPicker';
+import { JarPicker, familiesOf } from '@/components/organisms/JarPicker';
 import { JarRepositoriesTable } from '@/components/organisms/JarRepositoriesTable';
 import { SnykVersionTable } from '@/components/organisms/SnykVersionTable';
 import { VersionCompare } from '@/components/organisms/VersionCompare';
 import { VersionLandscapeChart } from '@/components/organisms/VersionLandscapeChart';
 import { VulnerableJarsTable } from '@/components/organisms/VulnerableJarsTable';
 import { PageLayout } from '@/components/templates/PageLayout';
-import { useInventoryStatus, useJarCatalog, useJarLandscape, useJarVersions } from '@/hooks/decisions';
+import { useJarCatalog, useJarLandscape, useJarVersions } from '@/hooks/decisions';
 import styles from './JarSearchPage.module.css';
 
 type Tab = 'tree' | 'versions' | 'compare' | 'repos' | 'snyk';
@@ -36,13 +36,12 @@ export function JarSearchPage() {
   const coordinate = params.get('jar');
   const family = params.get('family') ?? '';
   const vulnerableOnly = params.get('all') !== 'true';
-  const tab = (params.get('tab') as Tab | null) ?? 'tree';
+  const tab = (params.get('tab') as Tab | null) ?? 'versions';
   const treeVersion = params.get('v');
   const compareParam = params.get('cmp');
   const catalog = useJarCatalog();
   const versions = useJarVersions(coordinate);
   const landscape = useJarLandscape(tab === 'compare' ? coordinate : null);
-  const inventory = useInventoryStatus();
 
   const set = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -84,18 +83,14 @@ export function JarSearchPage() {
   const setCompare = (v: string[]) => set({ cmp: v.join(',') || ',' });
   const toggleCompare = (v: string) => setCompare(compareVersions.includes(v) ? compareVersions.filter((x) => x !== v) : [...compareVersions, v].slice(-6));
 
-  // A jar picked from outside the catalog family keeps the family filter consistent.
-  useEffect(() => {
-    if (entry && family && entry.family !== family) set({ family: entry.family });
-  }, [entry?.coordinate]);
-
-  const pickJar = (c: string | null, v: string | null = null) => set({ jar: c, v, cmp: null, version: null, tab: c ? tab : null });
+  const pickJar = (c: string | null, v: string | null = null) => set({ jar: c, family: null, v, cmp: null, version: null, tab: c && tab !== 'versions' ? tab : null });
+  const familySummary = useMemo(() => (catalog.data && family ? familiesOf(catalog.data).find((f) => f.name === family) : undefined), [catalog.data, family]);
 
   return (
     <PageLayout
       trail={[{ label: 'Jar search' }]}
       title="Jar search"
-      description="Pick a framework and a jar - vulnerable jars come first. See what brings a jar in and what it brings in with Snyk vulnerabilities on every node, compare versions (including the jars each one brings in) and see where it runs."
+      description="Pick a framework family or a jar to see its vulnerabilities per version."
     >
       {catalog.isLoading || !catalog.data ? (
         <Skeleton height={60} />
@@ -103,27 +98,42 @@ export function JarSearchPage() {
         <JarPicker
           catalog={catalog.data}
           family={family}
-          onFamily={(f) => set({ family: f, jar: entry && f && entry.family !== f ? null : coordinate })}
-          value={coordinate}
-          onChange={(c) => pickJar(c)}
+          jar={coordinate}
+          onFamily={(f) => set({ family: f, jar: null, v: null, cmp: null, version: null, tab: null })}
+          onJar={(c) => pickJar(c)}
+          onClear={() => set({ family: null, jar: null, v: null, cmp: null, version: null, tab: null })}
           vulnerableOnly={vulnerableOnly}
           onVulnerableOnly={(v) => set({ all: v ? null : 'true' })}
         />
       )}
-      {inventory.data && (
-        <p className={styles.muted}>
-          {inventory.data.done} of {inventory.data.repositories} repositories have a resolved dependency tree (mvn dependency:tree); vulnerabilities come from the latest Snyk report of each
-          repository.
-        </p>
-      )}
 
       {!coordinate ? (
-        catalog.data && (
+        catalog.data &&
+        (family ? (
           <div className={styles.stack}>
-            {family && family !== 'Other' && <VersionRollupTable key={family} scope={{ family }} title={family} />}
-            <VulnerableJarsTable catalog={catalog.data} family={family} onPick={(c) => pickJar(c)} />
+            {familySummary && (
+              <div className={styles.jarCard}>
+                <div>
+                  <h2>
+                    <span className={styles.famTag}>Family</span> {family}
+                  </h2>
+                  <p>
+                    {familySummary.jars} jars · {familySummary.vulnerable} vulnerable
+                  </p>
+                </div>
+                <div className={styles.cardStats}>
+                  <div>
+                    <span>Open vulnerabilities (all jars, all versions in use)</span>
+                    <VulnCount v={familySummary.vulns} />
+                  </div>
+                </div>
+              </div>
+            )}
+            <VersionRollupTable key={family} scope={{ family }} title={family} />
           </div>
-        )
+        ) : (
+          <VulnerableJarsTable catalog={catalog.data} family="" onPick={(c) => pickJar(c)} />
+        ))
       ) : (
         <>
           <div className={styles.jarCard}>
@@ -145,8 +155,8 @@ export function JarSearchPage() {
             {entry && (
               <div className={styles.cardStats}>
                 <div>
-                  <span>Open vulnerabilities (all versions in use)</span>
-                  {entry.vulns.total > 0 ? <VulnCount v={entry.vulns} /> : <b className={styles.ok}>none</b>}
+                  <span>Own (all versions in use)</span>
+                  <VulnCount v={entry.vulns} />
                   {entry.vulnerableRepositories > 0 && <small>in {entry.vulnerableRepositories} repositories</small>}
                 </div>
                 {entry.brings.total > 0 && (
@@ -174,14 +184,14 @@ export function JarSearchPage() {
 
           <Tabs<Tab>
             items={[
+              { key: 'versions', label: 'Versions', icon: <Sigma size={14} /> },
               { key: 'tree', label: 'Dependency tree', icon: <ListTree size={14} /> },
-              { key: 'versions', label: 'Versions Σ', icon: <Sigma size={14} /> },
               { key: 'compare', label: 'Compare versions', icon: <GitCompareArrows size={14} /> },
               { key: 'repos', label: 'Repositories', icon: <Server size={14} />, count: entry?.repositories },
               { key: 'snyk', label: 'Snyk per version', icon: <ShieldAlert size={14} /> },
             ]}
             active={tab}
-            onChange={(t) => set({ tab: t === 'tree' ? null : t })}
+            onChange={(t) => set({ tab: t === 'versions' ? null : t })}
           />
           <div className={styles.tabBody}>
             {tab === 'tree' && (
@@ -196,7 +206,7 @@ export function JarSearchPage() {
               />
             )}
             {tab === 'versions' && (
-              <VersionRollupTable key={coordinate} scope={{ coordinate }} title={artifact(coordinate)} onPickVersion={(v) => set({ tab: null, v })} />
+              <VersionRollupTable key={coordinate} scope={{ coordinate }} title={artifact(coordinate)} onPickVersion={(v) => set({ tab: 'tree', v })} />
             )}
             {tab === 'compare' && (
               <div className={styles.stack}>

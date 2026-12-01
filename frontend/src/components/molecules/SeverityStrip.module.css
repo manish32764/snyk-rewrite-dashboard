@@ -51,3 +51,18 @@
 .key.high { background: var(--sev-high); }
 .key.medium { background: var(--sev-medium); color: #4a3200; }
 .key.low { background: var(--sev-low); }
+
+/* Small: dropdowns, inline text, nested rows. Same colours and order, narrower cells. */
+.sm { gap: 3px; }
+.sm .cell, .sm .key { width: 30px; border-radius: 5px; }
+.sm .cell { height: 20px; font-size: 12px; }
+.sm .key { height: 14px; font-size: 10.5px; }
+
+/* Σ: the total - set well apart from the four severities and dark, so it is the first number the eye finds. */
+.cell.sum { width: 48px; margin-left: 14px; background: #2f3a4c; color: #fff; font-weight: 750; }
+.sm .cell.sum { width: 38px; margin-left: 10px; }
+.cell.sum.zero { background: transparent !important; color: #667080 !important; }
+.key.sumKey { width: 48px; margin-left: 14px; background: #2f3a4c; }
+.sm .key.sumKey { width: 38px; margin-left: 10px; }
+/* As its own column the cell needs no gap in front of it. */
+.strip > .sum:only-child, .strip > .sumKey:only-child { margin-left: 0; }
