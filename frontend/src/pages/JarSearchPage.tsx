@@ -1,4 +1,4 @@
-import { GitCompareArrows, ListTree, Server, ShieldAlert, Sigma } from 'lucide-react';
+import { FileJson, GitCompareArrows, ListTree, Server, ShieldAlert, Sigma } from 'lucide-react';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { JarVersion } from '@/api/decisions';
@@ -91,6 +91,11 @@ export function JarSearchPage() {
       trail={[{ label: 'Jar search' }]}
       title="Jar search"
       description="Pick a framework family or a jar to see its vulnerabilities per version."
+      actions={
+        <a className={styles.exportAll} href="/api/jars/rollup/export-all" download title="Every family and jar version with vulnerabilities, as JSON trees in one zip (with index.json)">
+          <FileJson size={15} /> Export all jars (JSON)
+        </a>
+      }
     >
       {catalog.isLoading || !catalog.data ? (
         <Skeleton height={60} />

@@ -40,3 +40,5 @@
 .stack { display: grid; gap: 14px; }
 .stack > * { min-width: 0; }
 .famTag { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: var(--family-bg); color: var(--family); font-size: var(--fs-xs); font-weight: 650; vertical-align: middle; }
+.exportAll { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: var(--radius-sm); background: var(--brand-600); color: #fff; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.exportAll:hover { background: var(--brand-800); color: #fff; }

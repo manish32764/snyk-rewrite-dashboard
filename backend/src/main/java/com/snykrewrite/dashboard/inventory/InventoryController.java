@@ -113,6 +113,16 @@ class InventoryController {
         return explorer.rollupDetail(family, coordinate, version);
     }
 
+    /** Every family and jar version with vulnerabilities, as one zip of JSON trees plus index.json. */
+    @GetMapping("/jars/rollup/export-all")
+    ResponseEntity<org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody> rollupExportAll() {
+        String file = "jar-vulnerabilities-" + java.time.LocalDate.now() + ".zip";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(file).build().toString())
+                .contentType(org.springframework.http.MediaType.parseMediaType("application/zip"))
+                .body(out -> export.exportAll(out));
+    }
+
     /** A family's (or jar's) vulnerability tree at one version as a JSON file (jar-vulnerability-tree/1), for Claude. */
     @GetMapping("/jars/rollup/export")
     ResponseEntity<VulnerabilityExportService.Document> rollupExport(@RequestParam(required = false) String family,
