@@ -551,23 +551,6 @@ export interface BreakdownNode {
 export type RollupScope = { family: string } | { coordinate: string };
 const scopeQuery = (s: RollupScope) => ('family' in s ? `family=${encodeURIComponent(s.family)}` : `coordinate=${encodeURIComponent(s.coordinate)}`);
 
-/** Download link of a version's vulnerability tree as JSON (jar-vulnerability-tree/1). */
-export const rollupExportUrl = (s: RollupScope, version: string) => `/api/jars/rollup/export?${scopeQuery(s)}&version=${encodeURIComponent(version)}`;
-
-/** Downloads one JSON file per version (spaced out so the browser accepts several downloads). */
-export function downloadRollupJson(s: RollupScope, versions: string[]) {
-  versions.forEach((v, i) =>
-    setTimeout(() => {
-      const a = document.createElement('a');
-      a.href = rollupExportUrl(s, v);
-      a.download = '';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }, i * 400),
-  );
-}
-
 export const rollupApi = {
   versions: (s: RollupScope) => http.get<RollupVersion[]>(`/jars/rollup?${scopeQuery(s)}`),
   breakdown: (s: RollupScope, version: string) => http.get<BreakdownNode>(`/jars/rollup/breakdown?${scopeQuery(s)}&version=${encodeURIComponent(version)}`),
