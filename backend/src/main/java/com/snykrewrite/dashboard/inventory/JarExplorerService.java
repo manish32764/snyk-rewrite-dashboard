@@ -897,6 +897,19 @@ public class JarExplorerService {
             new String[]{"javax.", "Jakarta / Java EE"},
             new String[]{"org.glassfish", "Jakarta / Java EE"});
 
+    /** The group id prefix a family's jars share (the first one listed for it), e.g. "org.apache.tomcat". */
+    static String familyPrefix(String family) {
+        if ("Spring Framework".equals(family)) {
+            return "org.springframework";
+        }
+        for (String[] f : FAMILIES) {
+            if (f[1].equals(family)) {
+                return f[0].endsWith(".") || f[0].endsWith("-") ? f[0].substring(0, f[0].length() - 1) : f[0];
+            }
+        }
+        return null;
+    }
+
     /** The framework or library family a jar belongs to, by its group id. */
     static String family(String coordinate) {
         String g = coordinate.contains(":") ? coordinate.substring(0, coordinate.indexOf(':')) : coordinate;

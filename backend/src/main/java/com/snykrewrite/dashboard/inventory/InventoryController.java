@@ -2,6 +2,9 @@ package com.snykrewrite.dashboard.inventory;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,8 +24,11 @@ class InventoryController {
     private final JarSearchService jars;
     private final SnykVersionVulnsService snyk;
     private final JarExplorerService explorer;
+    private final VulnerabilityExportService export;
 
-    InventoryController(InventoryService inventory, JarSearchService jars, SnykVersionVulnsService snyk, JarExplorerService explorer) {
+    InventoryController(InventoryService inventory, JarSearchService jars, SnykVersionVulnsService snyk, JarExplorerService explorer,
+                        VulnerabilityExportService export) {
+        this.export = export;
         this.inventory = inventory;
         this.jars = jars;
         this.snyk = snyk;
@@ -105,6 +111,18 @@ class InventoryController {
                                                     @RequestParam(required = false) String coordinate,
                                                     @RequestParam String version) {
         return explorer.rollupDetail(family, coordinate, version);
+    }
+
+    /** A family's (or jar's) vulnerability tree at one version as a JSON file (jar-vulnerability-tree/1), for Claude. */
+    @GetMapping("/jars/rollup/export")
+    ResponseEntity<VulnerabilityExportService.Document> rollupExport(@RequestParam(required = false) String family,
+                                                                     @RequestParam(required = false) String coordinate,
+                                                                     @RequestParam String version) {
+        String base = coordinate != null && !coordinate.isBlank() ? coordinate.substring(coordinate.indexOf(':') + 1) : family;
+        String file = (base + "-" + version).toLowerCase().replaceAll("[^a-z0-9.-]+", "-") + ".vulnerabilities.json";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(file).build().toString())
+                .body(export.export(family, coordinate, version));
     }
 
     /** One version's roll-up as a tree with every subtotal computed: root jars -> brought-in families -> jars. */

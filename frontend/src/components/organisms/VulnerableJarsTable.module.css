@@ -1,6 +1,6 @@
 .summary { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--ink-2); }
 .summary b { color: var(--ink-1); }
-.scroll { overflow: auto; max-height: 72vh; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.scroll { overflow-x: auto; overflow-y: visible; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .table th { position: sticky; top: 0; z-index: 1; text-align: left; padding: 7px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); color: var(--ink-3); font-weight: 500; white-space: nowrap; }
 .table td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--ink-2); vertical-align: top; }

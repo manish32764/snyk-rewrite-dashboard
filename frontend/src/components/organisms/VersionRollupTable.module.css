@@ -50,3 +50,5 @@
 .primary:hover { background: var(--brand-800); }
 .ghost { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-3); cursor: pointer; }
 .totalCol { width: 1%; padding-left: 18px !important; padding-right: 18px !important; border-left: 1px solid var(--border); }
+.secondary { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-1); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.secondary:hover { border-color: var(--brand-600); color: var(--brand-600); }

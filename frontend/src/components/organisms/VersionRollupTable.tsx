@@ -1,7 +1,7 @@
 import clsx from 'clsx';
-import { ArrowDown, Network, X } from 'lucide-react';
+import { ArrowDown, FileJson, Network, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { RollupScope, RollupVersion, Vulns } from '@/api/decisions';
+import { downloadRollupJson, type RollupScope, type RollupVersion, type Vulns } from '@/api/decisions';
 import { useRollup } from '@/hooks/decisions';
 import { Skeleton } from '../atoms/Skeleton';
 import { SeverityHeader, TotalCell, TotalKey } from '../molecules/SeverityStrip';
@@ -135,6 +135,9 @@ export function VersionRollupTable({ scope, title, onPickVersion }: { scope: Rol
           </span>
           <button type="button" className={styles.primary} onClick={() => setShowing(sortVersions(picked))}>
             <Network size={14} /> {picked.length > 1 ? 'Compare breakdown' : 'Show breakdown'}
+          </button>
+          <button type="button" className={styles.secondary} onClick={() => downloadRollupJson(scope, sortVersions(picked))} title="Vulnerability tree of each selected version as a JSON file">
+            <FileJson size={14} /> Download JSON
           </button>
           <button type="button" className={styles.ghost} onClick={() => setPicked([])} title="Clear selection">
             <X size={14} />

@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useMemo, useState } from 'react';
-import type { RollupScope, Vulns } from '@/api/decisions';
+import { FileJson } from 'lucide-react';
+import { downloadRollupJson, type RollupScope, type Vulns } from '@/api/decisions';
 import { useRollupBreakdowns } from '@/hooks/decisions';
 import { Skeleton } from '../atoms/Skeleton';
 import { FullscreenDialog } from '../molecules/FullscreenDialog';
@@ -84,6 +85,9 @@ export function VersionBreakdown({ scope, title, versions, onClose }: { scope: R
             <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} /> Split by
             <SeverityKey size="sm" withTotal={false} />
           </label>
+          <button type="button" className={styles.lvl} style={{ borderRadius: 'var(--radius-sm)' }} onClick={() => downloadRollupJson(scope, versions)} title="Download each tree as JSON">
+            <FileJson size={13} style={{ verticalAlign: '-2px' }} /> JSON
+          </button>
           <span className={styles.levels}>
             {VIEWS.map((o) => (
               <button key={o.key} type="button" className={clsx(styles.lvl, view === o.key && styles.lvlOn)} onClick={() => setChosen(o.key)}>
